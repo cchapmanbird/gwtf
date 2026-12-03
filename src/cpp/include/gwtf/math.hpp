@@ -26,6 +26,20 @@ GWTF_HD inline T ipow(T x)
     }
 }
 
+// x^(N/3) for x > 0: one cbrt plus multiplications,
+// much cheaper than pow on GPUs
+template <int N, typename T>
+GWTF_HD inline T pow_third(T x)
+{
+    static_assert(N > 0, "pow_third requires a positive exponent");
+    if constexpr (N % 3 == 0) {
+        return ipow<N / 3>(x);
+    } else {
+        const T c = std::cbrt(x);
+        return ipow<N / 3>(x) * ipow<N % 3>(c);
+    }
+}
+
 // sin(pi x), cos(pi x) with exact range reduction on x (precision-friendly
 // for large arguments, which matters in the single-precision fast path).
 GWTF_HD inline void sincospi(float x, float* s, float* c)
