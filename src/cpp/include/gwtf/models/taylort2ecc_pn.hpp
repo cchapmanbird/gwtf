@@ -15,89 +15,310 @@ using std::sqrt;
 using std::fabs;
 using std::exp;
 
-GWTF_HD inline double _calculate_T(double v, double v0, double e0, double eta)
+template <typename scalar_t>
+GWTF_HD inline scalar_t _calculate_T(scalar_t v, scalar_t v0, scalar_t e0, scalar_t eta)
 {
-    double term1 = ((((1.0 + (((743.0 / 252.0) + ((11.0 / 3.0) * eta)) * gwtf::ipow<2>(v))) - (((32.0 / 5.0) * gwtf::constants::pi) * gwtf::ipow<3>(v))) + ((((3058673.0 / 508032.0) + ((5429.0 / 504.0) * eta)) + ((617.0 / 72.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v))) + ((((-(7729.0 / 252.0)) + ((13.0 / 3.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<5>(v)));
-    double term2 = (((((((((-10052469856691.0) / 23471078400.0) + ((6848.0 / 105.0) * gwtf::constants::gamma_e)) + ((128.0 / 3.0) * gwtf::ipow<2>(gwtf::constants::pi))) + (((3147553127.0 / 3048192.0) - ((451.0 / 12.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) - ((15211.0 / 1728.0) * gwtf::ipow<2>(eta))) + ((25565.0 / 1296.0) * gwtf::ipow<3>(eta))) + ((3424.0 / 105.0) * log((16.0 * gwtf::ipow<2>(v))))) * gwtf::ipow<6>(v));
-    double term3 = ((((((-15419335.0) / 127008.0) - ((75703.0 / 756.0) * eta)) + ((14809.0 / 378.0) * gwtf::ipow<2>(eta))) * gwtf::constants::pi) * gwtf::ipow<7>(v));
-    double term4 = ((((-(157.0 / 43.0)) * gwtf::ipow<2>(e0)) * pow((v0 / v), (19.0 / 3.0))) * ((((((((((((((((1.0 + (((17592719.0 / 5855472.0) + ((1103939.0 / 209124.0) * eta)) * gwtf::ipow<2>(v))) + (((2833.0 / 1008.0) - ((197.0 / 36.0) * eta)) * gwtf::ipow<2>(v0))) - (((2819123.0 / 384336.0) * gwtf::constants::pi) * gwtf::ipow<3>(v))) + (((377.0 / 72.0) * gwtf::constants::pi) * gwtf::ipow<3>(v0))) + ((((955157839.0 / 302766336.0) + ((1419591809.0 / 88306848.0) * eta)) + ((91918133.0 / 6307632.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v))) + (((((49840172927.0 / 5902315776.0) - ((42288307.0 / 26349624.0) * eta)) - ((217475983.0 / 7528464.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<2>(v)) * gwtf::ipow<2>(v0))) + ((((-(1193251.0 / 3048192.0)) - ((66317.0 / 9072.0) * eta)) + ((18155.0 / 1296.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v0))) - ((((166558393.0 / 12462660.0) + ((679533343.0 / 28486080.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<5>(v))) + (((((-(7986575459.0 / 387410688.0)) + ((555367231.0 / 13836096.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<3>(v)) * gwtf::ipow<2>(v0))) + (((((6632455063.0 / 421593984.0) + ((416185003.0 / 15056928.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<2>(v)) * gwtf::ipow<3>(v0))) + ((((764881.0 / 90720.0) - ((949457.0 / 22680.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<5>(v0))) + ((((((((((-(2604595243207055311.0 / 16582316889600000.0)) + ((31576663.0 / 2472750.0) * gwtf::constants::gamma_e)) + ((924853159.0 / 40694400.0) * gwtf::ipow<2>(gwtf::constants::pi))) + (((17598403624381.0 / 86141905920.0) - ((886789.0 / 180864.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) + ((203247603823.0 / 5127494400.0) * gwtf::ipow<2>(eta))) + ((2977215983.0 / 109874880.0) * gwtf::ipow<3>(eta))) + ((226088539.0 / 7418250.0) * log(2.0))) - ((65964537.0 / 2198000.0) * log(3.0))) + ((31576663.0 / 4945500.0) * (log(16.0) + log(gwtf::ipow<2>(v))))) * gwtf::ipow<6>(v))) + ((((((2705962157887.0 / 305188466688.0) + ((14910082949515.0 / 534079816704.0) * eta)) - ((99638367319.0 / 2119364352.0) * gwtf::ipow<2>(eta))) - ((18107872201.0 / 227074752.0) * gwtf::ipow<3>(eta))) * gwtf::ipow<4>(v)) * gwtf::ipow<2>(v0))) - ((((1062809371.0 / 27672192.0) * gwtf::ipow<2>(gwtf::constants::pi)) * gwtf::ipow<3>(v)) * gwtf::ipow<3>(v0))) + ((((((-(20992529539469.0 / 17848602906624.0)) - ((15317632466765.0 / 637450103808.0) * eta)) + ((8852040931.0 / 2529563904.0) * gwtf::ipow<2>(eta))) + ((20042012545.0 / 271024704.0) * gwtf::ipow<3>(eta))) * gwtf::ipow<2>(v)) * gwtf::ipow<4>(v0))) + ((((((((((26531900578691.0 / 168991764480.0) - ((3317.0 / 126.0) * gwtf::constants::gamma_e)) + ((122833.0 / 10368.0) * gwtf::ipow<2>(gwtf::constants::pi))) + (((9155185261.0 / 548674560.0) - ((3977.0 / 1152.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) - ((5732473.0 / 1306368.0) * gwtf::ipow<2>(eta))) - ((3090307.0 / 139968.0) * gwtf::ipow<3>(eta))) + ((87419.0 / 1890.0) * log(2.0))) - ((26001.0 / 560.0) * log(3.0))) - ((3317.0 / 252.0) * (log(16.0) + log(gwtf::ipow<2>(v0))))) * gwtf::ipow<6>(v0))));
-    double T = (((term1 + term2) + term3) + term4);
+    const scalar_t v_inv = scalar_t(1.0) / v;
+    const scalar_t v_log = log(v);
+    const scalar_t v0_log = log(v0);
+    scalar_t term1 = ((((scalar_t(1.0) + (((scalar_t(743.0) / scalar_t(252.0)) + ((scalar_t(11.0) / scalar_t(3.0)) * eta)) * gwtf::ipow<2>(v))) - (((scalar_t(32.0) / scalar_t(5.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v))) + ((((scalar_t(3058673.0) / scalar_t(508032.0)) + ((scalar_t(5429.0) / scalar_t(504.0)) * eta)) + ((scalar_t(617.0) / scalar_t(72.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v))) + ((((-(scalar_t(7729.0) / scalar_t(252.0))) + ((scalar_t(13.0) / scalar_t(3.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<5>(v)));
+    scalar_t term2 = (((((((((-scalar_t(10052469856691.0)) / scalar_t(23471078400.0)) + ((scalar_t(6848.0) / scalar_t(105.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(128.0) / scalar_t(3.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(3147553127.0) / scalar_t(3048192.0)) - ((scalar_t(451.0) / scalar_t(12.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) - ((scalar_t(15211.0) / scalar_t(1728.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(25565.0) / scalar_t(1296.0)) * gwtf::ipow<3>(eta))) + ((scalar_t(3424.0) / scalar_t(105.0)) * (scalar_t(2.772588722239781) + (scalar_t(2.0) * v_log)))) * gwtf::ipow<6>(v));
+    scalar_t term3 = ((((((-scalar_t(15419335.0)) / scalar_t(127008.0)) - ((scalar_t(75703.0) / scalar_t(756.0)) * eta)) + ((scalar_t(14809.0) / scalar_t(378.0)) * gwtf::ipow<2>(eta))) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<7>(v));
+    scalar_t term4 = ((((-(scalar_t(157.0) / scalar_t(43.0))) * gwtf::ipow<2>(e0)) * gwtf::pow_third<19>((v0 * v_inv))) * ((((((((((((((((scalar_t(1.0) + (((scalar_t(17592719.0) / scalar_t(5855472.0)) + ((scalar_t(1103939.0) / scalar_t(209124.0)) * eta)) * gwtf::ipow<2>(v))) + (((scalar_t(2833.0) / scalar_t(1008.0)) - ((scalar_t(197.0) / scalar_t(36.0)) * eta)) * gwtf::ipow<2>(v0))) - (((scalar_t(2819123.0) / scalar_t(384336.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v))) + (((scalar_t(377.0) / scalar_t(72.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v0))) + ((((scalar_t(955157839.0) / scalar_t(302766336.0)) + ((scalar_t(1419591809.0) / scalar_t(88306848.0)) * eta)) + ((scalar_t(91918133.0) / scalar_t(6307632.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v))) + (((((scalar_t(49840172927.0) / scalar_t(5902315776.0)) - ((scalar_t(42288307.0) / scalar_t(26349624.0)) * eta)) - ((scalar_t(217475983.0) / scalar_t(7528464.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<2>(v)) * gwtf::ipow<2>(v0))) + ((((-(scalar_t(1193251.0) / scalar_t(3048192.0))) - ((scalar_t(66317.0) / scalar_t(9072.0)) * eta)) + ((scalar_t(18155.0) / scalar_t(1296.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v0))) - ((((scalar_t(166558393.0) / scalar_t(12462660.0)) + ((scalar_t(679533343.0) / scalar_t(28486080.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<5>(v))) + (((((-(scalar_t(7986575459.0) / scalar_t(387410688.0))) + ((scalar_t(555367231.0) / scalar_t(13836096.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v)) * gwtf::ipow<2>(v0))) + (((((scalar_t(6632455063.0) / scalar_t(421593984.0)) + ((scalar_t(416185003.0) / scalar_t(15056928.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<2>(v)) * gwtf::ipow<3>(v0))) + ((((scalar_t(764881.0) / scalar_t(90720.0)) - ((scalar_t(949457.0) / scalar_t(22680.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<5>(v0))) + ((((((((((-(scalar_t(2604595243207055311.0) / scalar_t(16582316889600000.0))) + ((scalar_t(31576663.0) / scalar_t(2472750.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(924853159.0) / scalar_t(40694400.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(17598403624381.0) / scalar_t(86141905920.0)) - ((scalar_t(886789.0) / scalar_t(180864.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) + ((scalar_t(203247603823.0) / scalar_t(5127494400.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(2977215983.0) / scalar_t(109874880.0)) * gwtf::ipow<3>(eta))) + ((scalar_t(226088539.0) / scalar_t(7418250.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(65964537.0) / scalar_t(2198000.0)) * scalar_t(1.0986122886681098))) + ((scalar_t(31576663.0) / scalar_t(4945500.0)) * (scalar_t(2.772588722239781) + (scalar_t(2.0) * v_log)))) * gwtf::ipow<6>(v))) + ((((((scalar_t(2705962157887.0) / scalar_t(305188466688.0)) + ((scalar_t(14910082949515.0) / scalar_t(534079816704.0)) * eta)) - ((scalar_t(99638367319.0) / scalar_t(2119364352.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(18107872201.0) / scalar_t(227074752.0)) * gwtf::ipow<3>(eta))) * gwtf::ipow<4>(v)) * gwtf::ipow<2>(v0))) - ((((scalar_t(1062809371.0) / scalar_t(27672192.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi))) * gwtf::ipow<3>(v)) * gwtf::ipow<3>(v0))) + ((((((-(scalar_t(20992529539469.0) / scalar_t(17848602906624.0))) - ((scalar_t(15317632466765.0) / scalar_t(637450103808.0)) * eta)) + ((scalar_t(8852040931.0) / scalar_t(2529563904.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(20042012545.0) / scalar_t(271024704.0)) * gwtf::ipow<3>(eta))) * gwtf::ipow<2>(v)) * gwtf::ipow<4>(v0))) + ((((((((((scalar_t(26531900578691.0) / scalar_t(168991764480.0)) - ((scalar_t(3317.0) / scalar_t(126.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(122833.0) / scalar_t(10368.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(9155185261.0) / scalar_t(548674560.0)) - ((scalar_t(3977.0) / scalar_t(1152.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) - ((scalar_t(5732473.0) / scalar_t(1306368.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(3090307.0) / scalar_t(139968.0)) * gwtf::ipow<3>(eta))) + ((scalar_t(87419.0) / scalar_t(1890.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(26001.0) / scalar_t(560.0)) * scalar_t(1.0986122886681098))) - ((scalar_t(3317.0) / scalar_t(252.0)) * (scalar_t(2.772588722239781) + (scalar_t(2.0) * v0_log)))) * gwtf::ipow<6>(v0))));
+    scalar_t T = (((term1 + term2) + term3) + term4);
     return T;
 }
 
-GWTF_HD inline double _Lambda_f_vec(double v, double v0, double e0, double eta)
+template <typename scalar_t>
+GWTF_HD inline scalar_t _Lambda_f_vec(scalar_t v, scalar_t v0, scalar_t e0, scalar_t eta)
 {
-    double term1 = ((1.0 + (((3715.0 / 1008.0) + ((55.0 / 12.0) * eta)) * gwtf::ipow<2>(v))) - ((10.0 * gwtf::constants::pi) * gwtf::ipow<3>(v)));
-    double term2 = ((((15293365.0 / 1016064.0) + ((27145.0 / 1008.0) * eta)) + ((3085.0 / 144.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v));
-    double term3 = (((((38645.0 / 2016.0) - ((65.0 / 24.0) * eta)) * gwtf::constants::pi) * log(gwtf::ipow<3>(v))) * gwtf::ipow<5>(v));
-    double term4 = ((((((((12348611926451.0 / 18776862720.0) - ((1712.0 / 21.0) * gwtf::constants::gamma_e)) - ((160.0 / 3.0) * gwtf::ipow<2>(gwtf::constants::pi))) + ((((-15737765635.0) / 12192768.0) + ((2255.0 / 48.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) + ((76055.0 / 6912.0) * gwtf::ipow<2>(eta))) - ((127825.0 / 5184.0) * gwtf::ipow<3>(eta))) - ((856.0 / 21.0) * log((16.0 * gwtf::ipow<2>(v))))) * gwtf::ipow<6>(v));
-    double term5 = (((((77096675.0 / 2032128.0) + ((378515.0 / 12096.0) * eta)) - ((74045.0 / 6048.0) * gwtf::ipow<2>(eta))) * gwtf::constants::pi) * gwtf::ipow<7>(v));
-    double term6 = ((((-(785.0 / 272.0)) * gwtf::ipow<2>(e0)) * pow((v0 / v), (19.0 / 3.0))) * ((((((((((((((((1.0 + (((6955261.0 / 2215584.0) + ((436441.0 / 79128.0) * eta)) * gwtf::ipow<2>(v))) + (((2833.0 / 1008.0) - ((197.0 / 36.0) * eta)) * gwtf::ipow<2>(v0))) - (((1114537.0 / 141300.0) * gwtf::constants::pi) * gwtf::ipow<3>(v))) + (((377.0 / 72.0) * gwtf::constants::pi) * gwtf::ipow<3>(v0))) + ((((377620541.0 / 107433216.0) + ((561233971.0 / 31334688.0) * eta)) + ((36339727.0 / 2238192.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v))) + (((((19704254413.0 / 2233308672.0) - ((16718633.0 / 9970128.0) * eta)) - ((85978877.0 / 2848608.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<2>(v)) * gwtf::ipow<2>(v0))) + ((((-(1193251.0 / 3048192.0)) - ((66317.0 / 9072.0) * eta)) + ((18155.0 / 1296.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v0))) - ((((131697334.0 / 8456805.0) + ((268652717.0 / 9664920.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<5>(v))) + ((((((-3157483321.0) / 142430400.0) + ((219563789.0 / 5086800.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<3>(v)) * gwtf::ipow<2>(v0))) + (((((2622133397.0 / 159522048.0) + ((164538257.0 / 5697216.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<2>(v)) * gwtf::ipow<3>(v0))) + ((((764881.0 / 90720.0) - ((949457.0 / 22680.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<5>(v0))) + (((((((((((-204814565759250649.0) / 1061268280934400.0) + ((12483797.0 / 791280.0) * gwtf::constants::gamma_e)) + ((365639621.0 / 13022208.0) * gwtf::ipow<2>(gwtf::constants::pi))) + (((34787542048195.0 / 137827049472.0) - ((8764775.0 / 1446912.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) + ((80353703837.0 / 1640798208.0) * gwtf::ipow<2>(eta))) + ((5885194385.0 / 175799808.0) * gwtf::ipow<3>(eta))) + ((89383841.0 / 2373840.0) * log(2.0))) - ((26079003.0 / 703360.0) * log(3.0))) + ((12483797.0 / 1582560.0) * log((16.0 * gwtf::ipow<2>(v))))) * gwtf::ipow<6>(v))) + ((((((1069798992653.0 / 108292681728.0) + ((5894683956785.0 / 189512193024.0) * eta)) - ((39391912661.0 / 752032512.0) * gwtf::ipow<2>(eta))) - ((7158926219.0 / 80574912.0) * gwtf::ipow<3>(eta))) * gwtf::ipow<4>(v)) * gwtf::ipow<2>(v0))) - ((((420180449.0 / 10173600.0) * gwtf::ipow<2>(gwtf::constants::pi)) * gwtf::ipow<3>(v)) * gwtf::ipow<3>(v0))) + (((((((-8299372143511.0) / 6753525424128.0) - ((6055808184535.0 / 241197336576.0) * eta)) + ((3499644089.0 / 957132288.0) * gwtf::ipow<2>(eta))) + ((7923586355.0 / 102549888.0) * gwtf::ipow<3>(eta))) * gwtf::ipow<2>(v)) * gwtf::ipow<4>(v0))) + ((((((((((26531900578691.0 / 168991764480.0) - ((3317.0 / 126.0) * gwtf::constants::gamma_e)) + ((122833.0 / 10368.0) * gwtf::ipow<2>(gwtf::constants::pi))) + (((9155185261.0 / 548674560.0) - ((3977.0 / 1152.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) - ((5732473.0 / 1306368.0) * gwtf::ipow<2>(eta))) - ((3090307.0 / 139968.0) * gwtf::ipow<3>(eta))) + ((87419.0 / 1890.0) * log(2.0))) - ((26001.0 / 560.0) * log(3.0))) - ((3317.0 / 252.0) * log((16.0 * gwtf::ipow<2>(v0))))) * gwtf::ipow<6>(v0))));
-    double lamba_ = (((((term1 + term2) + term3) + term4) + term5) + term6);
+    const scalar_t v_inv = scalar_t(1.0) / v;
+    const scalar_t v_log = log(v);
+    const scalar_t v0_log = log(v0);
+    scalar_t term1 = ((scalar_t(1.0) + (((scalar_t(3715.0) / scalar_t(1008.0)) + ((scalar_t(55.0) / scalar_t(12.0)) * eta)) * gwtf::ipow<2>(v))) - ((scalar_t(10.0) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v)));
+    scalar_t term2 = ((((scalar_t(15293365.0) / scalar_t(1016064.0)) + ((scalar_t(27145.0) / scalar_t(1008.0)) * eta)) + ((scalar_t(3085.0) / scalar_t(144.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v));
+    scalar_t term3 = (((((scalar_t(38645.0) / scalar_t(2016.0)) - ((scalar_t(65.0) / scalar_t(24.0)) * eta)) * scalar_t(gwtf::constants::pi)) * (scalar_t(3.0) * v_log)) * gwtf::ipow<5>(v));
+    scalar_t term4 = ((((((((scalar_t(12348611926451.0) / scalar_t(18776862720.0)) - ((scalar_t(1712.0) / scalar_t(21.0)) * scalar_t(gwtf::constants::gamma_e))) - ((scalar_t(160.0) / scalar_t(3.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + ((((-scalar_t(15737765635.0)) / scalar_t(12192768.0)) + ((scalar_t(2255.0) / scalar_t(48.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) + ((scalar_t(76055.0) / scalar_t(6912.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(127825.0) / scalar_t(5184.0)) * gwtf::ipow<3>(eta))) - ((scalar_t(856.0) / scalar_t(21.0)) * (scalar_t(2.772588722239781) + (scalar_t(2.0) * v_log)))) * gwtf::ipow<6>(v));
+    scalar_t term5 = (((((scalar_t(77096675.0) / scalar_t(2032128.0)) + ((scalar_t(378515.0) / scalar_t(12096.0)) * eta)) - ((scalar_t(74045.0) / scalar_t(6048.0)) * gwtf::ipow<2>(eta))) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<7>(v));
+    scalar_t term6 = ((((-(scalar_t(785.0) / scalar_t(272.0))) * gwtf::ipow<2>(e0)) * gwtf::pow_third<19>((v0 * v_inv))) * ((((((((((((((((scalar_t(1.0) + (((scalar_t(6955261.0) / scalar_t(2215584.0)) + ((scalar_t(436441.0) / scalar_t(79128.0)) * eta)) * gwtf::ipow<2>(v))) + (((scalar_t(2833.0) / scalar_t(1008.0)) - ((scalar_t(197.0) / scalar_t(36.0)) * eta)) * gwtf::ipow<2>(v0))) - (((scalar_t(1114537.0) / scalar_t(141300.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v))) + (((scalar_t(377.0) / scalar_t(72.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v0))) + ((((scalar_t(377620541.0) / scalar_t(107433216.0)) + ((scalar_t(561233971.0) / scalar_t(31334688.0)) * eta)) + ((scalar_t(36339727.0) / scalar_t(2238192.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v))) + (((((scalar_t(19704254413.0) / scalar_t(2233308672.0)) - ((scalar_t(16718633.0) / scalar_t(9970128.0)) * eta)) - ((scalar_t(85978877.0) / scalar_t(2848608.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<2>(v)) * gwtf::ipow<2>(v0))) + ((((-(scalar_t(1193251.0) / scalar_t(3048192.0))) - ((scalar_t(66317.0) / scalar_t(9072.0)) * eta)) + ((scalar_t(18155.0) / scalar_t(1296.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v0))) - ((((scalar_t(131697334.0) / scalar_t(8456805.0)) + ((scalar_t(268652717.0) / scalar_t(9664920.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<5>(v))) + ((((((-scalar_t(3157483321.0)) / scalar_t(142430400.0)) + ((scalar_t(219563789.0) / scalar_t(5086800.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v)) * gwtf::ipow<2>(v0))) + (((((scalar_t(2622133397.0) / scalar_t(159522048.0)) + ((scalar_t(164538257.0) / scalar_t(5697216.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<2>(v)) * gwtf::ipow<3>(v0))) + ((((scalar_t(764881.0) / scalar_t(90720.0)) - ((scalar_t(949457.0) / scalar_t(22680.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<5>(v0))) + (((((((((((-scalar_t(204814565759250649.0)) / scalar_t(1061268280934400.0)) + ((scalar_t(12483797.0) / scalar_t(791280.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(365639621.0) / scalar_t(13022208.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(34787542048195.0) / scalar_t(137827049472.0)) - ((scalar_t(8764775.0) / scalar_t(1446912.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) + ((scalar_t(80353703837.0) / scalar_t(1640798208.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(5885194385.0) / scalar_t(175799808.0)) * gwtf::ipow<3>(eta))) + ((scalar_t(89383841.0) / scalar_t(2373840.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(26079003.0) / scalar_t(703360.0)) * scalar_t(1.0986122886681098))) + ((scalar_t(12483797.0) / scalar_t(1582560.0)) * (scalar_t(2.772588722239781) + (scalar_t(2.0) * v_log)))) * gwtf::ipow<6>(v))) + ((((((scalar_t(1069798992653.0) / scalar_t(108292681728.0)) + ((scalar_t(5894683956785.0) / scalar_t(189512193024.0)) * eta)) - ((scalar_t(39391912661.0) / scalar_t(752032512.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(7158926219.0) / scalar_t(80574912.0)) * gwtf::ipow<3>(eta))) * gwtf::ipow<4>(v)) * gwtf::ipow<2>(v0))) - ((((scalar_t(420180449.0) / scalar_t(10173600.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi))) * gwtf::ipow<3>(v)) * gwtf::ipow<3>(v0))) + (((((((-scalar_t(8299372143511.0)) / scalar_t(6753525424128.0)) - ((scalar_t(6055808184535.0) / scalar_t(241197336576.0)) * eta)) + ((scalar_t(3499644089.0) / scalar_t(957132288.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(7923586355.0) / scalar_t(102549888.0)) * gwtf::ipow<3>(eta))) * gwtf::ipow<2>(v)) * gwtf::ipow<4>(v0))) + ((((((((((scalar_t(26531900578691.0) / scalar_t(168991764480.0)) - ((scalar_t(3317.0) / scalar_t(126.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(122833.0) / scalar_t(10368.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(9155185261.0) / scalar_t(548674560.0)) - ((scalar_t(3977.0) / scalar_t(1152.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) - ((scalar_t(5732473.0) / scalar_t(1306368.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(3090307.0) / scalar_t(139968.0)) * gwtf::ipow<3>(eta))) + ((scalar_t(87419.0) / scalar_t(1890.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(26001.0) / scalar_t(560.0)) * scalar_t(1.0986122886681098))) - ((scalar_t(3317.0) / scalar_t(252.0)) * (scalar_t(2.772588722239781) + (scalar_t(2.0) * v0_log)))) * gwtf::ipow<6>(v0))));
+    scalar_t lamba_ = (((((term1 + term2) + term3) + term4) + term5) + term6);
     return lamba_;
 }
 
-GWTF_HD inline double _Xi_ecc_term(double theta, double theta_0, double eta)
+template <typename scalar_t>
+GWTF_HD inline scalar_t _Xi_ecc_term(scalar_t theta, scalar_t theta_0, scalar_t eta)
 {
-    double e_terms = ((((((1.0 + ((((-7647061.0) / 70265664.0) + ((209353.0 / 836496.0) * eta)) * gwtf::ipow<2>(theta))) + (((4445.0 / 3456.0) - ((185.0 / 288.0) * eta)) * gwtf::ipow<2>(theta_0))) - (((256883.0 / 3074688.0) * gwtf::constants::pi) * gwtf::ipow<3>(theta))) + (((61.0 / 2880.0) * gwtf::constants::pi) * gwtf::ipow<3>(theta_0))) + (((((-1172375466061.0) / 6586984406016.0) + ((439689491.0 / 8477457408.0) * eta)) + ((91590343.0 / 1867059072.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(theta))) + ((((1024948915.0 / 1170505728.0) - ((1026871.0 / 6967296.0) * eta)) + ((14971.0 / 165888.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(theta_0)));
-    double cross_terms = ((((((-4855883735.0) / 34691162112.0) + ((495545305.0 / 1264781952.0) * eta)) - ((1046765.0 / 6511104.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<2>(theta)) * gwtf::ipow<2>(theta_0));
-    double pi_terms = (((((((49653615200993.0 / 96325793464320.0) - ((449103385817.0 / 1146735636480.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<5>(theta)) + (((((-12410299.0) / 17418240.0) + ((576391.0 / 1451520.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<5>(theta_0))) + ((((((-1141844935.0) / 10626121728.0) + ((47523355.0 / 885510144.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<3>(theta)) * gwtf::ipow<2>(theta_0))) + ((((((-466470721.0) / 202365112320.0) + ((12770533.0 / 2409108480.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<2>(theta)) * gwtf::ipow<3>(theta_0)));
-    double eta_terms = (((((((-744458420948735.0) / 3252088301027328.0) + ((12376149277895.0 / 68362216538112.0) * eta)) + ((896664159665.0 / 30111928713216.0) * gwtf::ipow<2>(eta))) - ((457951715.0 / 14532784128.0) * gwtf::ipow<3>(eta))) * gwtf::ipow<4>(theta)) * gwtf::ipow<2>(theta_0));
-    double cross_pi2 = (((((-15669863.0) / 8855101440.0) * gwtf::ipow<2>(gwtf::constants::pi)) * gwtf::ipow<3>(theta)) * gwtf::ipow<3>(theta_0));
-    double high_order_eta = (((((((-7837846874888815.0) / 82246362193723392.0) + ((76760406851419.0 / 326374453149696.0) * eta)) - ((60493466573.0 / 1295136718848.0) * gwtf::ipow<2>(eta))) + ((3134223763.0 / 138764648448.0) * gwtf::ipow<3>(eta))) * gwtf::ipow<2>(theta)) * gwtf::ipow<4>(theta_0));
-    double log_terms = (((((((((((71857244107315089475141.0 / 32866417392257433600000.0) - ((75936937.0 / 158256000.0) * gwtf::constants::gamma_e)) - ((9863961577.0 / 44275507200.0) * gwtf::ipow<2>(gwtf::constants::pi))) + ((((-672050112032567.0) / 87421728522240.0) + ((1214953.0 / 3858432.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) + ((380720733285643.0 / 1129197326745600.0) * gwtf::ipow<2>(eta))) - ((231474834959.0 / 8065695191040.0) * gwtf::ipow<3>(eta))) - ((53821.0 / 14836500.0) * log(2.0))) - ((65964537.0 / 140672000.0) * log(3.0))) - ((75936937.0 / 158256000.0) * log(theta))) * gwtf::ipow<6>(theta)) + (((((((((((-55579234653596057.0) / 23361421521715200.0) + ((15943.0 / 40320.0) * gwtf::constants::gamma_e)) + ((3968617.0 / 16588800.0) * gwtf::ipow<2>(gwtf::constants::pi))) + (((21736949245913.0 / 1685528248320.0) - ((12751.0 / 24576.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) - ((1742350567.0 / 4013162496.0) * gwtf::ipow<2>(eta))) + ((4790953.0 / 143327232.0) * gwtf::ipow<3>(eta))) + ((8453.0 / 7560.0) * log(2.0))) - ((26001.0 / 35840.0) * log(3.0))) + ((15943.0 / 40320.0) * log(theta_0))) * gwtf::ipow<6>(theta_0)));
+    const scalar_t theta_log = log(theta);
+    const scalar_t theta_0_log = log(theta_0);
+    scalar_t e_terms = ((((((scalar_t(1.0) + ((((-scalar_t(7647061.0)) / scalar_t(70265664.0)) + ((scalar_t(209353.0) / scalar_t(836496.0)) * eta)) * gwtf::ipow<2>(theta))) + (((scalar_t(4445.0) / scalar_t(3456.0)) - ((scalar_t(185.0) / scalar_t(288.0)) * eta)) * gwtf::ipow<2>(theta_0))) - (((scalar_t(256883.0) / scalar_t(3074688.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(theta))) + (((scalar_t(61.0) / scalar_t(2880.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(theta_0))) + (((((-scalar_t(1172375466061.0)) / scalar_t(6586984406016.0)) + ((scalar_t(439689491.0) / scalar_t(8477457408.0)) * eta)) + ((scalar_t(91590343.0) / scalar_t(1867059072.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(theta))) + ((((scalar_t(1024948915.0) / scalar_t(1170505728.0)) - ((scalar_t(1026871.0) / scalar_t(6967296.0)) * eta)) + ((scalar_t(14971.0) / scalar_t(165888.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(theta_0)));
+    scalar_t cross_terms = ((((((-scalar_t(4855883735.0)) / scalar_t(34691162112.0)) + ((scalar_t(495545305.0) / scalar_t(1264781952.0)) * eta)) - ((scalar_t(1046765.0) / scalar_t(6511104.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<2>(theta)) * gwtf::ipow<2>(theta_0));
+    scalar_t pi_terms = (((((((scalar_t(49653615200993.0) / scalar_t(96325793464320.0)) - ((scalar_t(449103385817.0) / scalar_t(1146735636480.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<5>(theta)) + (((((-scalar_t(12410299.0)) / scalar_t(17418240.0)) + ((scalar_t(576391.0) / scalar_t(1451520.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<5>(theta_0))) + ((((((-scalar_t(1141844935.0)) / scalar_t(10626121728.0)) + ((scalar_t(47523355.0) / scalar_t(885510144.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(theta)) * gwtf::ipow<2>(theta_0))) + ((((((-scalar_t(466470721.0)) / scalar_t(202365112320.0)) + ((scalar_t(12770533.0) / scalar_t(2409108480.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<2>(theta)) * gwtf::ipow<3>(theta_0)));
+    scalar_t eta_terms = (((((((-scalar_t(744458420948735.0)) / scalar_t(3252088301027328.0)) + ((scalar_t(12376149277895.0) / scalar_t(68362216538112.0)) * eta)) + ((scalar_t(896664159665.0) / scalar_t(30111928713216.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(457951715.0) / scalar_t(14532784128.0)) * gwtf::ipow<3>(eta))) * gwtf::ipow<4>(theta)) * gwtf::ipow<2>(theta_0));
+    scalar_t cross_pi2 = (((((-scalar_t(15669863.0)) / scalar_t(8855101440.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi))) * gwtf::ipow<3>(theta)) * gwtf::ipow<3>(theta_0));
+    scalar_t high_order_eta = (((((((-scalar_t(7837846874888815.0)) / scalar_t(82246362193723392.0)) + ((scalar_t(76760406851419.0) / scalar_t(326374453149696.0)) * eta)) - ((scalar_t(60493466573.0) / scalar_t(1295136718848.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(3134223763.0) / scalar_t(138764648448.0)) * gwtf::ipow<3>(eta))) * gwtf::ipow<2>(theta)) * gwtf::ipow<4>(theta_0));
+    scalar_t log_terms = (((((((((((scalar_t(71857244107315089475141.0) / scalar_t(32866417392257433600000.0)) - ((scalar_t(75936937.0) / scalar_t(158256000.0)) * scalar_t(gwtf::constants::gamma_e))) - ((scalar_t(9863961577.0) / scalar_t(44275507200.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + ((((-scalar_t(672050112032567.0)) / scalar_t(87421728522240.0)) + ((scalar_t(1214953.0) / scalar_t(3858432.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) + ((scalar_t(380720733285643.0) / scalar_t(1129197326745600.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(231474834959.0) / scalar_t(8065695191040.0)) * gwtf::ipow<3>(eta))) - ((scalar_t(53821.0) / scalar_t(14836500.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(65964537.0) / scalar_t(140672000.0)) * scalar_t(1.0986122886681098))) - ((scalar_t(75936937.0) / scalar_t(158256000.0)) * theta_log)) * gwtf::ipow<6>(theta)) + (((((((((((-scalar_t(55579234653596057.0)) / scalar_t(23361421521715200.0)) + ((scalar_t(15943.0) / scalar_t(40320.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(3968617.0) / scalar_t(16588800.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(21736949245913.0) / scalar_t(1685528248320.0)) - ((scalar_t(12751.0) / scalar_t(24576.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) - ((scalar_t(1742350567.0) / scalar_t(4013162496.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(4790953.0) / scalar_t(143327232.0)) * gwtf::ipow<3>(eta))) + ((scalar_t(8453.0) / scalar_t(7560.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(26001.0) / scalar_t(35840.0)) * scalar_t(1.0986122886681098))) + ((scalar_t(15943.0) / scalar_t(40320.0)) * theta_0_log)) * gwtf::ipow<6>(theta_0)));
     return ((((((e_terms + cross_terms) + pi_terms) + eta_terms) + cross_pi2) + high_order_eta) + log_terms);
 }
 
-GWTF_HD inline double _Xi(double theta, double theta_0, double e0, double eta)
+template <typename scalar_t>
+GWTF_HD inline scalar_t _Xi(scalar_t theta, scalar_t theta_0, scalar_t e0, scalar_t eta)
 {
-    double term1 = ((((1.0 + (((743.0 / 2688.0) + ((11.0 / 32.0) * eta)) * gwtf::ipow<2>(theta))) - (((3.0 / 10.0) * gwtf::constants::pi) * gwtf::ipow<3>(theta))) + ((((1855099.0 / 14450688.0) + ((56975.0 / 258048.0) * eta)) + ((371.0 / 2048.0) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(theta))) + (((((-7729.0) / 21504.0) + ((13.0 / 256.0) * eta)) * gwtf::constants::pi) * gwtf::ipow<5>(theta)));
-    double term2 = (((((((((-720817631400877.0) / 288412611379200.0) + ((107.0 / 280.0) * gwtf::constants::gamma_e)) + ((53.0 / 200.0) * gwtf::ipow<2>(gwtf::constants::pi))) + (((25302017977.0 / 4161798144.0) - ((451.0 / 2048.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) - ((30913.0 / 1835008.0) * gwtf::ipow<2>(eta))) + ((235925.0 / 1769472.0) * gwtf::ipow<3>(eta))) + ((107.0 / 280.0) * log((2.0 * theta)))) * gwtf::ipow<6>(theta));
-    double term3 = ((((((-188516689.0) / 433520640.0) - ((97765.0 / 258048.0) * eta)) + ((141769.0 / 1290240.0) * gwtf::ipow<2>(eta))) * gwtf::constants::pi) * gwtf::ipow<7>(theta));
-    double theta_ratio = pow((theta_0 / theta), (19.0 / 3.0));
-    double e_term_part = _Xi_ecc_term(theta, theta_0, eta);
-    double eccentricity_term = (((((-471.0) / 344.0) * gwtf::ipow<2>(e0)) * theta_ratio) * e_term_part);
-    double Xi = (((term1 + term2) + term3) + eccentricity_term);
+    const scalar_t theta_inv = scalar_t(1.0) / theta;
+    const scalar_t theta_log = log(theta);
+    scalar_t term1 = ((((scalar_t(1.0) + (((scalar_t(743.0) / scalar_t(2688.0)) + ((scalar_t(11.0) / scalar_t(32.0)) * eta)) * gwtf::ipow<2>(theta))) - (((scalar_t(3.0) / scalar_t(10.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(theta))) + ((((scalar_t(1855099.0) / scalar_t(14450688.0)) + ((scalar_t(56975.0) / scalar_t(258048.0)) * eta)) + ((scalar_t(371.0) / scalar_t(2048.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(theta))) + (((((-scalar_t(7729.0)) / scalar_t(21504.0)) + ((scalar_t(13.0) / scalar_t(256.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<5>(theta)));
+    scalar_t term2 = (((((((((-scalar_t(720817631400877.0)) / scalar_t(288412611379200.0)) + ((scalar_t(107.0) / scalar_t(280.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(53.0) / scalar_t(200.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(25302017977.0) / scalar_t(4161798144.0)) - ((scalar_t(451.0) / scalar_t(2048.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) - ((scalar_t(30913.0) / scalar_t(1835008.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(235925.0) / scalar_t(1769472.0)) * gwtf::ipow<3>(eta))) + ((scalar_t(107.0) / scalar_t(280.0)) * (scalar_t(0.6931471805599453) + theta_log))) * gwtf::ipow<6>(theta));
+    scalar_t term3 = ((((((-scalar_t(188516689.0)) / scalar_t(433520640.0)) - ((scalar_t(97765.0) / scalar_t(258048.0)) * eta)) + ((scalar_t(141769.0) / scalar_t(1290240.0)) * gwtf::ipow<2>(eta))) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<7>(theta));
+    scalar_t theta_ratio = gwtf::pow_third<19>((theta_0 * theta_inv));
+    scalar_t e_term_part = _Xi_ecc_term(theta, theta_0, eta);
+    scalar_t eccentricity_term = (((((-scalar_t(471.0)) / scalar_t(344.0)) * gwtf::ipow<2>(e0)) * theta_ratio) * e_term_part);
+    scalar_t Xi = (((term1 + term2) + term3) + eccentricity_term);
     return Xi;
 }
 
-GWTF_HD inline double _dXi_dtheta(double theta, double theta_0, double e0, double eta, bool include_ecc_term)
+template <typename scalar_t>
+GWTF_HD inline scalar_t _dXi_dtheta(scalar_t theta, scalar_t theta_0, scalar_t e0, scalar_t eta, bool include_ecc_term)
 {
-    double term1_dtheta = (((((2.0 * ((743.0 / 2688.0) + ((11.0 / 32.0) * eta))) * theta) - ((((3.0 / 10.0) * gwtf::constants::pi) * 3.0) * gwtf::ipow<2>(theta))) + ((4.0 * (((1855099.0 / 14450688.0) + ((56975.0 / 258048.0) * eta)) + ((371.0 / 2048.0) * gwtf::ipow<2>(eta)))) * gwtf::ipow<3>(theta))) + (((5.0 * (((-7729.0) / 21504.0) + ((13.0 / 256.0) * eta))) * gwtf::constants::pi) * gwtf::ipow<4>(theta)));
-    double term2_common = (((((((-720817631400877.0) / 288412611379200.0) + ((107.0 / 280.0) * gwtf::constants::gamma_e)) + ((53.0 / 200.0) * gwtf::ipow<2>(gwtf::constants::pi))) + (((25302017977.0 / 4161798144.0) - ((451.0 / 2048.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) - ((30913.0 / 1835008.0) * gwtf::ipow<2>(eta))) + ((235925.0 / 1769472.0) * gwtf::ipow<3>(eta)));
-    double term2_dtheta = (((6.0 * (term2_common + ((107.0 / 280.0) * log((2.0 * theta))))) + (107.0 / 280.0)) * gwtf::ipow<5>(theta));
-    double term3_dtheta = (((7.0 * ((((-188516689.0) / 433520640.0) - ((97765.0 / 258048.0) * eta)) + ((141769.0 / 1290240.0) * gwtf::ipow<2>(eta)))) * gwtf::constants::pi) * gwtf::ipow<6>(theta));
-    double de_terms_dtheta = 0.0;
-    double dcross_terms_dtheta = 0.0;
-    double dpi_terms_dtheta = 0.0;
-    double deta_terms_dtheta = 0.0;
-    double dcross_pi2_dtheta = 0.0;
-    double dhigh_order_eta_dtheta = 0.0;
-    double log_terms_common = 0.0;
-    double dlog_terms_dtheta = 0.0;
-    double d_eterm_part_dtheta = 0.0;
-    double e_term_part = 0.0;
-    double theta_ratio = 0.0;
-    double dtheta_ratio_dtheta = 0.0;
-    double deccentricity_term_dtheta = 0.0;
+    const scalar_t theta_inv = scalar_t(1.0) / theta;
+    const scalar_t theta_log = log(theta);
+    scalar_t term1_dtheta = (((((scalar_t(2.0) * ((scalar_t(743.0) / scalar_t(2688.0)) + ((scalar_t(11.0) / scalar_t(32.0)) * eta))) * theta) - ((((scalar_t(3.0) / scalar_t(10.0)) * scalar_t(gwtf::constants::pi)) * scalar_t(3.0)) * gwtf::ipow<2>(theta))) + ((scalar_t(4.0) * (((scalar_t(1855099.0) / scalar_t(14450688.0)) + ((scalar_t(56975.0) / scalar_t(258048.0)) * eta)) + ((scalar_t(371.0) / scalar_t(2048.0)) * gwtf::ipow<2>(eta)))) * gwtf::ipow<3>(theta))) + (((scalar_t(5.0) * (((-scalar_t(7729.0)) / scalar_t(21504.0)) + ((scalar_t(13.0) / scalar_t(256.0)) * eta))) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<4>(theta)));
+    scalar_t term2_common = (((((((-scalar_t(720817631400877.0)) / scalar_t(288412611379200.0)) + ((scalar_t(107.0) / scalar_t(280.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(53.0) / scalar_t(200.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(25302017977.0) / scalar_t(4161798144.0)) - ((scalar_t(451.0) / scalar_t(2048.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) - ((scalar_t(30913.0) / scalar_t(1835008.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(235925.0) / scalar_t(1769472.0)) * gwtf::ipow<3>(eta)));
+    scalar_t term2_dtheta = (((scalar_t(6.0) * (term2_common + ((scalar_t(107.0) / scalar_t(280.0)) * (scalar_t(0.6931471805599453) + theta_log)))) + (scalar_t(107.0) / scalar_t(280.0))) * gwtf::ipow<5>(theta));
+    scalar_t term3_dtheta = (((scalar_t(7.0) * ((((-scalar_t(188516689.0)) / scalar_t(433520640.0)) - ((scalar_t(97765.0) / scalar_t(258048.0)) * eta)) + ((scalar_t(141769.0) / scalar_t(1290240.0)) * gwtf::ipow<2>(eta)))) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<6>(theta));
+    scalar_t de_terms_dtheta = scalar_t(0.0);
+    scalar_t dcross_terms_dtheta = scalar_t(0.0);
+    scalar_t dpi_terms_dtheta = scalar_t(0.0);
+    scalar_t deta_terms_dtheta = scalar_t(0.0);
+    scalar_t dcross_pi2_dtheta = scalar_t(0.0);
+    scalar_t dhigh_order_eta_dtheta = scalar_t(0.0);
+    scalar_t log_terms_common = scalar_t(0.0);
+    scalar_t dlog_terms_dtheta = scalar_t(0.0);
+    scalar_t d_eterm_part_dtheta = scalar_t(0.0);
+    scalar_t e_term_part = scalar_t(0.0);
+    scalar_t theta_ratio = scalar_t(0.0);
+    scalar_t dtheta_ratio_dtheta = scalar_t(0.0);
+    scalar_t deccentricity_term_dtheta = scalar_t(0.0);
     if (include_ecc_term) {
-        de_terms_dtheta = ((((2.0 * (((-7647061.0) / 70265664.0) + ((209353.0 / 836496.0) * eta))) * theta) - ((((3.0 * 256883.0) / 3074688.0) * gwtf::constants::pi) * gwtf::ipow<2>(theta))) + ((4.0 * ((((-1172375466061.0) / 6586984406016.0) + ((439689491.0 / 8477457408.0) * eta)) + ((91590343.0 / 1867059072.0) * gwtf::ipow<2>(eta)))) * gwtf::ipow<3>(theta)));
-        dcross_terms_dtheta = (((2.0 * ((((-4855883735.0) / 34691162112.0) + ((495545305.0 / 1264781952.0) * eta)) - ((1046765.0 / 6511104.0) * gwtf::ipow<2>(eta)))) * theta) * gwtf::ipow<2>(theta_0));
-        dpi_terms_dtheta = (((((5.0 * ((49653615200993.0 / 96325793464320.0) - ((449103385817.0 / 1146735636480.0) * eta))) * gwtf::constants::pi) * gwtf::ipow<4>(theta)) + ((((3.0 * (((-1141844935.0) / 10626121728.0) + ((47523355.0 / 885510144.0) * eta))) * gwtf::constants::pi) * gwtf::ipow<2>(theta)) * gwtf::ipow<2>(theta_0))) + ((((2.0 * (((-466470721.0) / 202365112320.0) + ((12770533.0 / 2409108480.0) * eta))) * gwtf::constants::pi) * theta) * gwtf::ipow<3>(theta_0)));
-        deta_terms_dtheta = (((4.0 * (((((-744458420948735.0) / 3252088301027328.0) + ((12376149277895.0 / 68362216538112.0) * eta)) + ((896664159665.0 / 30111928713216.0) * gwtf::ipow<2>(eta))) - ((457951715.0 / 14532784128.0) * gwtf::ipow<3>(eta)))) * gwtf::ipow<3>(theta)) * gwtf::ipow<2>(theta_0));
-        dcross_pi2_dtheta = ((((((-15669863.0) / 8855101440.0) * gwtf::ipow<2>(gwtf::constants::pi)) * 3.0) * gwtf::ipow<2>(theta)) * gwtf::ipow<3>(theta_0));
-        dhigh_order_eta_dtheta = (((2.0 * (((((-7837846874888815.0) / 82246362193723392.0) + ((76760406851419.0 / 326374453149696.0) * eta)) - ((60493466573.0 / 1295136718848.0) * gwtf::ipow<2>(eta))) + ((3134223763.0 / 138764648448.0) * gwtf::ipow<3>(eta)))) * theta) * gwtf::ipow<4>(theta_0));
-        log_terms_common = ((((((((71857244107315089475141.0 / 32866417392257433600000.0) - ((75936937.0 / 158256000.0) * gwtf::constants::gamma_e)) - ((9863961577.0 / 44275507200.0) * gwtf::ipow<2>(gwtf::constants::pi))) + ((((-672050112032567.0) / 87421728522240.0) + ((1214953.0 / 3858432.0) * gwtf::ipow<2>(gwtf::constants::pi))) * eta)) + ((380720733285643.0 / 1129197326745600.0) * gwtf::ipow<2>(eta))) - ((231474834959.0 / 8065695191040.0) * gwtf::ipow<3>(eta))) - ((53821.0 / 14836500.0) * log(2.0))) - ((65964537.0 / 140672000.0) * log(3.0)));
-        dlog_terms_dtheta = (((6.0 * (log_terms_common - ((75936937.0 / 158256000.0) * log(theta)))) - (75936937.0 / 158256000.0)) * gwtf::ipow<5>(theta));
+        de_terms_dtheta = ((((scalar_t(2.0) * (((-scalar_t(7647061.0)) / scalar_t(70265664.0)) + ((scalar_t(209353.0) / scalar_t(836496.0)) * eta))) * theta) - ((((scalar_t(3.0) * scalar_t(256883.0)) / scalar_t(3074688.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<2>(theta))) + ((scalar_t(4.0) * ((((-scalar_t(1172375466061.0)) / scalar_t(6586984406016.0)) + ((scalar_t(439689491.0) / scalar_t(8477457408.0)) * eta)) + ((scalar_t(91590343.0) / scalar_t(1867059072.0)) * gwtf::ipow<2>(eta)))) * gwtf::ipow<3>(theta)));
+        dcross_terms_dtheta = (((scalar_t(2.0) * ((((-scalar_t(4855883735.0)) / scalar_t(34691162112.0)) + ((scalar_t(495545305.0) / scalar_t(1264781952.0)) * eta)) - ((scalar_t(1046765.0) / scalar_t(6511104.0)) * gwtf::ipow<2>(eta)))) * theta) * gwtf::ipow<2>(theta_0));
+        dpi_terms_dtheta = (((((scalar_t(5.0) * ((scalar_t(49653615200993.0) / scalar_t(96325793464320.0)) - ((scalar_t(449103385817.0) / scalar_t(1146735636480.0)) * eta))) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<4>(theta)) + ((((scalar_t(3.0) * (((-scalar_t(1141844935.0)) / scalar_t(10626121728.0)) + ((scalar_t(47523355.0) / scalar_t(885510144.0)) * eta))) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<2>(theta)) * gwtf::ipow<2>(theta_0))) + ((((scalar_t(2.0) * (((-scalar_t(466470721.0)) / scalar_t(202365112320.0)) + ((scalar_t(12770533.0) / scalar_t(2409108480.0)) * eta))) * scalar_t(gwtf::constants::pi)) * theta) * gwtf::ipow<3>(theta_0)));
+        deta_terms_dtheta = (((scalar_t(4.0) * (((((-scalar_t(744458420948735.0)) / scalar_t(3252088301027328.0)) + ((scalar_t(12376149277895.0) / scalar_t(68362216538112.0)) * eta)) + ((scalar_t(896664159665.0) / scalar_t(30111928713216.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(457951715.0) / scalar_t(14532784128.0)) * gwtf::ipow<3>(eta)))) * gwtf::ipow<3>(theta)) * gwtf::ipow<2>(theta_0));
+        dcross_pi2_dtheta = ((((((-scalar_t(15669863.0)) / scalar_t(8855101440.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi))) * scalar_t(3.0)) * gwtf::ipow<2>(theta)) * gwtf::ipow<3>(theta_0));
+        dhigh_order_eta_dtheta = (((scalar_t(2.0) * (((((-scalar_t(7837846874888815.0)) / scalar_t(82246362193723392.0)) + ((scalar_t(76760406851419.0) / scalar_t(326374453149696.0)) * eta)) - ((scalar_t(60493466573.0) / scalar_t(1295136718848.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(3134223763.0) / scalar_t(138764648448.0)) * gwtf::ipow<3>(eta)))) * theta) * gwtf::ipow<4>(theta_0));
+        log_terms_common = ((((((((scalar_t(71857244107315089475141.0) / scalar_t(32866417392257433600000.0)) - ((scalar_t(75936937.0) / scalar_t(158256000.0)) * scalar_t(gwtf::constants::gamma_e))) - ((scalar_t(9863961577.0) / scalar_t(44275507200.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + ((((-scalar_t(672050112032567.0)) / scalar_t(87421728522240.0)) + ((scalar_t(1214953.0) / scalar_t(3858432.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) + ((scalar_t(380720733285643.0) / scalar_t(1129197326745600.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(231474834959.0) / scalar_t(8065695191040.0)) * gwtf::ipow<3>(eta))) - ((scalar_t(53821.0) / scalar_t(14836500.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(65964537.0) / scalar_t(140672000.0)) * scalar_t(1.0986122886681098)));
+        dlog_terms_dtheta = (((scalar_t(6.0) * (log_terms_common - ((scalar_t(75936937.0) / scalar_t(158256000.0)) * theta_log))) - (scalar_t(75936937.0) / scalar_t(158256000.0))) * gwtf::ipow<5>(theta));
         d_eterm_part_dtheta = ((((((de_terms_dtheta + dcross_terms_dtheta) + dpi_terms_dtheta) + deta_terms_dtheta) + dcross_pi2_dtheta) + dhigh_order_eta_dtheta) + dlog_terms_dtheta);
         e_term_part = _Xi_ecc_term(theta, theta_0, eta);
-        theta_ratio = pow((theta_0 / theta), (19.0 / 3.0));
-        dtheta_ratio_dtheta = ((((-19.0) / 3.0) * theta_ratio) / theta);
-        deccentricity_term_dtheta = ((((-471.0) / 344.0) * gwtf::ipow<2>(e0)) * ((dtheta_ratio_dtheta * e_term_part) + (theta_ratio * d_eterm_part_dtheta)));
+        theta_ratio = gwtf::pow_third<19>((theta_0 * theta_inv));
+        dtheta_ratio_dtheta = ((((-scalar_t(19.0)) / scalar_t(3.0)) * theta_ratio) * theta_inv);
+        deccentricity_term_dtheta = ((((-scalar_t(471.0)) / scalar_t(344.0)) * gwtf::ipow<2>(e0)) * ((dtheta_ratio_dtheta * e_term_part) + (theta_ratio * d_eterm_part_dtheta)));
     } else {
-        deccentricity_term_dtheta = 0.0;
+        deccentricity_term_dtheta = scalar_t(0.0);
     }
     return (((term1_dtheta + term2_dtheta) + term3_dtheta) + deccentricity_term_dtheta);
+}
+
+// _Xi_ecc_term split for per-segment evaluation: _Xi_ecc_term_coeffs computes the
+// 18 subexpressions that depend only on (theta_0, eta)
+// once per source; _Xi_ecc_term_eval evaluates the rest from (theta).
+constexpr int _Xi_ecc_term_n_coeffs = 18;
+
+GWTF_HD inline void _Xi_ecc_term_coeffs(double theta_0, double eta, double* c)
+{
+    using scalar_t = double;
+    const scalar_t theta_0_log = log(theta_0);
+    c[0] = (((-scalar_t(7647061.0)) / scalar_t(70265664.0)) + ((scalar_t(209353.0) / scalar_t(836496.0)) * eta));
+    c[1] = (((scalar_t(4445.0) / scalar_t(3456.0)) - ((scalar_t(185.0) / scalar_t(288.0)) * eta)) * gwtf::ipow<2>(theta_0));
+    c[2] = (((scalar_t(61.0) / scalar_t(2880.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(theta_0));
+    c[3] = ((((-scalar_t(1172375466061.0)) / scalar_t(6586984406016.0)) + ((scalar_t(439689491.0) / scalar_t(8477457408.0)) * eta)) + ((scalar_t(91590343.0) / scalar_t(1867059072.0)) * gwtf::ipow<2>(eta)));
+    c[4] = ((((scalar_t(1024948915.0) / scalar_t(1170505728.0)) - ((scalar_t(1026871.0) / scalar_t(6967296.0)) * eta)) + ((scalar_t(14971.0) / scalar_t(165888.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(theta_0));
+    c[5] = ((((-scalar_t(4855883735.0)) / scalar_t(34691162112.0)) + ((scalar_t(495545305.0) / scalar_t(1264781952.0)) * eta)) - ((scalar_t(1046765.0) / scalar_t(6511104.0)) * gwtf::ipow<2>(eta)));
+    c[6] = gwtf::ipow<2>(theta_0);
+    c[7] = (((scalar_t(49653615200993.0) / scalar_t(96325793464320.0)) - ((scalar_t(449103385817.0) / scalar_t(1146735636480.0)) * eta)) * scalar_t(gwtf::constants::pi));
+    c[8] = (((((-scalar_t(12410299.0)) / scalar_t(17418240.0)) + ((scalar_t(576391.0) / scalar_t(1451520.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<5>(theta_0));
+    c[9] = ((((-scalar_t(1141844935.0)) / scalar_t(10626121728.0)) + ((scalar_t(47523355.0) / scalar_t(885510144.0)) * eta)) * scalar_t(gwtf::constants::pi));
+    c[10] = ((((-scalar_t(466470721.0)) / scalar_t(202365112320.0)) + ((scalar_t(12770533.0) / scalar_t(2409108480.0)) * eta)) * scalar_t(gwtf::constants::pi));
+    c[11] = gwtf::ipow<3>(theta_0);
+    c[12] = (((((-scalar_t(744458420948735.0)) / scalar_t(3252088301027328.0)) + ((scalar_t(12376149277895.0) / scalar_t(68362216538112.0)) * eta)) + ((scalar_t(896664159665.0) / scalar_t(30111928713216.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(457951715.0) / scalar_t(14532784128.0)) * gwtf::ipow<3>(eta)));
+    c[13] = (((-scalar_t(15669863.0)) / scalar_t(8855101440.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)));
+    c[14] = (((((-scalar_t(7837846874888815.0)) / scalar_t(82246362193723392.0)) + ((scalar_t(76760406851419.0) / scalar_t(326374453149696.0)) * eta)) - ((scalar_t(60493466573.0) / scalar_t(1295136718848.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(3134223763.0) / scalar_t(138764648448.0)) * gwtf::ipow<3>(eta)));
+    c[15] = gwtf::ipow<4>(theta_0);
+    c[16] = ((((((((scalar_t(71857244107315089475141.0) / scalar_t(32866417392257433600000.0)) - ((scalar_t(75936937.0) / scalar_t(158256000.0)) * scalar_t(gwtf::constants::gamma_e))) - ((scalar_t(9863961577.0) / scalar_t(44275507200.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + ((((-scalar_t(672050112032567.0)) / scalar_t(87421728522240.0)) + ((scalar_t(1214953.0) / scalar_t(3858432.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) + ((scalar_t(380720733285643.0) / scalar_t(1129197326745600.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(231474834959.0) / scalar_t(8065695191040.0)) * gwtf::ipow<3>(eta))) - ((scalar_t(53821.0) / scalar_t(14836500.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(65964537.0) / scalar_t(140672000.0)) * scalar_t(1.0986122886681098)));
+    c[17] = (((((((((((-scalar_t(55579234653596057.0)) / scalar_t(23361421521715200.0)) + ((scalar_t(15943.0) / scalar_t(40320.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(3968617.0) / scalar_t(16588800.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(21736949245913.0) / scalar_t(1685528248320.0)) - ((scalar_t(12751.0) / scalar_t(24576.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) - ((scalar_t(1742350567.0) / scalar_t(4013162496.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(4790953.0) / scalar_t(143327232.0)) * gwtf::ipow<3>(eta))) + ((scalar_t(8453.0) / scalar_t(7560.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(26001.0) / scalar_t(35840.0)) * scalar_t(1.0986122886681098))) + ((scalar_t(15943.0) / scalar_t(40320.0)) * theta_0_log)) * gwtf::ipow<6>(theta_0));
+}
+
+template <typename scalar_t>
+GWTF_HD inline scalar_t _Xi_ecc_term_eval(scalar_t theta, const double* c)
+{
+    const scalar_t theta_log = log(theta);
+    scalar_t e_terms = ((((((scalar_t(1.0) + (scalar_t(c[0]) * gwtf::ipow<2>(theta))) + scalar_t(c[1])) - (((scalar_t(256883.0) / scalar_t(3074688.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(theta))) + scalar_t(c[2])) + (scalar_t(c[3]) * gwtf::ipow<4>(theta))) + scalar_t(c[4]));
+    scalar_t cross_terms = ((scalar_t(c[5]) * gwtf::ipow<2>(theta)) * scalar_t(c[6]));
+    scalar_t pi_terms = ((((scalar_t(c[7]) * gwtf::ipow<5>(theta)) + scalar_t(c[8])) + ((scalar_t(c[9]) * gwtf::ipow<3>(theta)) * scalar_t(c[6]))) + ((scalar_t(c[10]) * gwtf::ipow<2>(theta)) * scalar_t(c[11])));
+    scalar_t eta_terms = ((scalar_t(c[12]) * gwtf::ipow<4>(theta)) * scalar_t(c[6]));
+    scalar_t cross_pi2 = ((scalar_t(c[13]) * gwtf::ipow<3>(theta)) * scalar_t(c[11]));
+    scalar_t high_order_eta = ((scalar_t(c[14]) * gwtf::ipow<2>(theta)) * scalar_t(c[15]));
+    scalar_t log_terms = (((scalar_t(c[16]) - ((scalar_t(75936937.0) / scalar_t(158256000.0)) * theta_log)) * gwtf::ipow<6>(theta)) + scalar_t(c[17]));
+    return ((((((e_terms + cross_terms) + pi_terms) + eta_terms) + cross_pi2) + high_order_eta) + log_terms);
+}
+
+// _Xi split for per-segment evaluation: _Xi_coeffs computes the
+// 25 subexpressions that depend only on (theta_0, e0, eta)
+// once per source; _Xi_eval evaluates the rest from (theta).
+constexpr int _Xi_n_coeffs = 25;
+
+GWTF_HD inline void _Xi_coeffs(double theta_0, double e0, double eta, double* c)
+{
+    using scalar_t = double;
+    c[0] = ((scalar_t(743.0) / scalar_t(2688.0)) + ((scalar_t(11.0) / scalar_t(32.0)) * eta));
+    c[1] = (((scalar_t(1855099.0) / scalar_t(14450688.0)) + ((scalar_t(56975.0) / scalar_t(258048.0)) * eta)) + ((scalar_t(371.0) / scalar_t(2048.0)) * gwtf::ipow<2>(eta)));
+    c[2] = ((((-scalar_t(7729.0)) / scalar_t(21504.0)) + ((scalar_t(13.0) / scalar_t(256.0)) * eta)) * scalar_t(gwtf::constants::pi));
+    c[3] = (((((((-scalar_t(720817631400877.0)) / scalar_t(288412611379200.0)) + ((scalar_t(107.0) / scalar_t(280.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(53.0) / scalar_t(200.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(25302017977.0) / scalar_t(4161798144.0)) - ((scalar_t(451.0) / scalar_t(2048.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) - ((scalar_t(30913.0) / scalar_t(1835008.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(235925.0) / scalar_t(1769472.0)) * gwtf::ipow<3>(eta)));
+    c[4] = (((((-scalar_t(188516689.0)) / scalar_t(433520640.0)) - ((scalar_t(97765.0) / scalar_t(258048.0)) * eta)) + ((scalar_t(141769.0) / scalar_t(1290240.0)) * gwtf::ipow<2>(eta))) * scalar_t(gwtf::constants::pi));
+    c[5] = theta_0;
+    _Xi_ecc_term_coeffs(theta_0, eta, c + 6);
+    c[24] = (((-scalar_t(471.0)) / scalar_t(344.0)) * gwtf::ipow<2>(e0));
+}
+
+template <typename scalar_t>
+GWTF_HD inline scalar_t _Xi_eval(scalar_t theta, const double* c)
+{
+    const scalar_t theta_inv = scalar_t(1.0) / theta;
+    const scalar_t theta_log = log(theta);
+    scalar_t term1 = ((((scalar_t(1.0) + (scalar_t(c[0]) * gwtf::ipow<2>(theta))) - (((scalar_t(3.0) / scalar_t(10.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(theta))) + (scalar_t(c[1]) * gwtf::ipow<4>(theta))) + (scalar_t(c[2]) * gwtf::ipow<5>(theta)));
+    scalar_t term2 = ((scalar_t(c[3]) + ((scalar_t(107.0) / scalar_t(280.0)) * (scalar_t(0.6931471805599453) + theta_log))) * gwtf::ipow<6>(theta));
+    scalar_t term3 = (scalar_t(c[4]) * gwtf::ipow<7>(theta));
+    scalar_t theta_ratio = gwtf::pow_third<19>((scalar_t(c[5]) * theta_inv));
+    scalar_t e_term_part = _Xi_ecc_term_eval(theta, c + 6);
+    scalar_t eccentricity_term = ((scalar_t(c[24]) * theta_ratio) * e_term_part);
+    scalar_t Xi = (((term1 + term2) + term3) + eccentricity_term);
+    return Xi;
+}
+
+// _dXi_dtheta split for per-segment evaluation: _dXi_dtheta_coeffs computes the
+// 38 subexpressions that depend only on (theta_0, e0, eta)
+// once per source; _dXi_dtheta_eval evaluates the rest from (theta).
+constexpr int _dXi_dtheta_n_coeffs = 38;
+
+GWTF_HD inline void _dXi_dtheta_coeffs(double theta_0, double e0, double eta, bool include_ecc_term, double* c)
+{
+    using scalar_t = double;
+    double term2_common = 0.0;
+    double log_terms_common = 0.0;
+    c[0] = (scalar_t(2.0) * ((scalar_t(743.0) / scalar_t(2688.0)) + ((scalar_t(11.0) / scalar_t(32.0)) * eta)));
+    c[1] = (scalar_t(4.0) * (((scalar_t(1855099.0) / scalar_t(14450688.0)) + ((scalar_t(56975.0) / scalar_t(258048.0)) * eta)) + ((scalar_t(371.0) / scalar_t(2048.0)) * gwtf::ipow<2>(eta))));
+    c[2] = ((scalar_t(5.0) * (((-scalar_t(7729.0)) / scalar_t(21504.0)) + ((scalar_t(13.0) / scalar_t(256.0)) * eta))) * scalar_t(gwtf::constants::pi));
+    term2_common = (((((((-scalar_t(720817631400877.0)) / scalar_t(288412611379200.0)) + ((scalar_t(107.0) / scalar_t(280.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(53.0) / scalar_t(200.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(25302017977.0) / scalar_t(4161798144.0)) - ((scalar_t(451.0) / scalar_t(2048.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) - ((scalar_t(30913.0) / scalar_t(1835008.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(235925.0) / scalar_t(1769472.0)) * gwtf::ipow<3>(eta)));
+    c[3] = term2_common;
+    c[4] = ((scalar_t(7.0) * ((((-scalar_t(188516689.0)) / scalar_t(433520640.0)) - ((scalar_t(97765.0) / scalar_t(258048.0)) * eta)) + ((scalar_t(141769.0) / scalar_t(1290240.0)) * gwtf::ipow<2>(eta)))) * scalar_t(gwtf::constants::pi));
+    if (include_ecc_term) {
+        c[5] = (scalar_t(2.0) * (((-scalar_t(7647061.0)) / scalar_t(70265664.0)) + ((scalar_t(209353.0) / scalar_t(836496.0)) * eta)));
+        c[6] = (scalar_t(4.0) * ((((-scalar_t(1172375466061.0)) / scalar_t(6586984406016.0)) + ((scalar_t(439689491.0) / scalar_t(8477457408.0)) * eta)) + ((scalar_t(91590343.0) / scalar_t(1867059072.0)) * gwtf::ipow<2>(eta))));
+        c[7] = (scalar_t(2.0) * ((((-scalar_t(4855883735.0)) / scalar_t(34691162112.0)) + ((scalar_t(495545305.0) / scalar_t(1264781952.0)) * eta)) - ((scalar_t(1046765.0) / scalar_t(6511104.0)) * gwtf::ipow<2>(eta))));
+        c[8] = gwtf::ipow<2>(theta_0);
+        c[9] = ((scalar_t(5.0) * ((scalar_t(49653615200993.0) / scalar_t(96325793464320.0)) - ((scalar_t(449103385817.0) / scalar_t(1146735636480.0)) * eta))) * scalar_t(gwtf::constants::pi));
+        c[10] = ((scalar_t(3.0) * (((-scalar_t(1141844935.0)) / scalar_t(10626121728.0)) + ((scalar_t(47523355.0) / scalar_t(885510144.0)) * eta))) * scalar_t(gwtf::constants::pi));
+        c[11] = ((scalar_t(2.0) * (((-scalar_t(466470721.0)) / scalar_t(202365112320.0)) + ((scalar_t(12770533.0) / scalar_t(2409108480.0)) * eta))) * scalar_t(gwtf::constants::pi));
+        c[12] = gwtf::ipow<3>(theta_0);
+        c[13] = (scalar_t(4.0) * (((((-scalar_t(744458420948735.0)) / scalar_t(3252088301027328.0)) + ((scalar_t(12376149277895.0) / scalar_t(68362216538112.0)) * eta)) + ((scalar_t(896664159665.0) / scalar_t(30111928713216.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(457951715.0) / scalar_t(14532784128.0)) * gwtf::ipow<3>(eta))));
+        c[14] = ((((-scalar_t(15669863.0)) / scalar_t(8855101440.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi))) * scalar_t(3.0));
+        c[15] = (scalar_t(2.0) * (((((-scalar_t(7837846874888815.0)) / scalar_t(82246362193723392.0)) + ((scalar_t(76760406851419.0) / scalar_t(326374453149696.0)) * eta)) - ((scalar_t(60493466573.0) / scalar_t(1295136718848.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(3134223763.0) / scalar_t(138764648448.0)) * gwtf::ipow<3>(eta))));
+        c[16] = gwtf::ipow<4>(theta_0);
+        log_terms_common = ((((((((scalar_t(71857244107315089475141.0) / scalar_t(32866417392257433600000.0)) - ((scalar_t(75936937.0) / scalar_t(158256000.0)) * scalar_t(gwtf::constants::gamma_e))) - ((scalar_t(9863961577.0) / scalar_t(44275507200.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + ((((-scalar_t(672050112032567.0)) / scalar_t(87421728522240.0)) + ((scalar_t(1214953.0) / scalar_t(3858432.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) + ((scalar_t(380720733285643.0) / scalar_t(1129197326745600.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(231474834959.0) / scalar_t(8065695191040.0)) * gwtf::ipow<3>(eta))) - ((scalar_t(53821.0) / scalar_t(14836500.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(65964537.0) / scalar_t(140672000.0)) * scalar_t(1.0986122886681098)));
+        c[17] = log_terms_common;
+        _Xi_ecc_term_coeffs(theta_0, eta, c + 18);
+        c[36] = theta_0;
+        c[37] = (((-scalar_t(471.0)) / scalar_t(344.0)) * gwtf::ipow<2>(e0));
+    } else {
+    }
+}
+
+template <typename scalar_t>
+GWTF_HD inline scalar_t _dXi_dtheta_eval(scalar_t theta, bool include_ecc_term, const double* c)
+{
+    const scalar_t theta_inv = scalar_t(1.0) / theta;
+    const scalar_t theta_log = log(theta);
+    scalar_t term1_dtheta = ((((scalar_t(c[0]) * theta) - ((((scalar_t(3.0) / scalar_t(10.0)) * scalar_t(gwtf::constants::pi)) * scalar_t(3.0)) * gwtf::ipow<2>(theta))) + (scalar_t(c[1]) * gwtf::ipow<3>(theta))) + (scalar_t(c[2]) * gwtf::ipow<4>(theta)));
+    scalar_t term2_dtheta = (((scalar_t(6.0) * (scalar_t(c[3]) + ((scalar_t(107.0) / scalar_t(280.0)) * (scalar_t(0.6931471805599453) + theta_log)))) + (scalar_t(107.0) / scalar_t(280.0))) * gwtf::ipow<5>(theta));
+    scalar_t term3_dtheta = (scalar_t(c[4]) * gwtf::ipow<6>(theta));
+    scalar_t de_terms_dtheta = scalar_t(0.0);
+    scalar_t dcross_terms_dtheta = scalar_t(0.0);
+    scalar_t dpi_terms_dtheta = scalar_t(0.0);
+    scalar_t deta_terms_dtheta = scalar_t(0.0);
+    scalar_t dcross_pi2_dtheta = scalar_t(0.0);
+    scalar_t dhigh_order_eta_dtheta = scalar_t(0.0);
+    scalar_t dlog_terms_dtheta = scalar_t(0.0);
+    scalar_t d_eterm_part_dtheta = scalar_t(0.0);
+    scalar_t e_term_part = scalar_t(0.0);
+    scalar_t theta_ratio = scalar_t(0.0);
+    scalar_t dtheta_ratio_dtheta = scalar_t(0.0);
+    scalar_t deccentricity_term_dtheta = scalar_t(0.0);
+    if (include_ecc_term) {
+        de_terms_dtheta = (((scalar_t(c[5]) * theta) - ((((scalar_t(3.0) * scalar_t(256883.0)) / scalar_t(3074688.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<2>(theta))) + (scalar_t(c[6]) * gwtf::ipow<3>(theta)));
+        dcross_terms_dtheta = ((scalar_t(c[7]) * theta) * scalar_t(c[8]));
+        dpi_terms_dtheta = (((scalar_t(c[9]) * gwtf::ipow<4>(theta)) + ((scalar_t(c[10]) * gwtf::ipow<2>(theta)) * scalar_t(c[8]))) + ((scalar_t(c[11]) * theta) * scalar_t(c[12])));
+        deta_terms_dtheta = ((scalar_t(c[13]) * gwtf::ipow<3>(theta)) * scalar_t(c[8]));
+        dcross_pi2_dtheta = ((scalar_t(c[14]) * gwtf::ipow<2>(theta)) * scalar_t(c[12]));
+        dhigh_order_eta_dtheta = ((scalar_t(c[15]) * theta) * scalar_t(c[16]));
+        dlog_terms_dtheta = (((scalar_t(6.0) * (scalar_t(c[17]) - ((scalar_t(75936937.0) / scalar_t(158256000.0)) * theta_log))) - (scalar_t(75936937.0) / scalar_t(158256000.0))) * gwtf::ipow<5>(theta));
+        d_eterm_part_dtheta = ((((((de_terms_dtheta + dcross_terms_dtheta) + dpi_terms_dtheta) + deta_terms_dtheta) + dcross_pi2_dtheta) + dhigh_order_eta_dtheta) + dlog_terms_dtheta);
+        e_term_part = _Xi_ecc_term_eval(theta, c + 18);
+        theta_ratio = gwtf::pow_third<19>((scalar_t(c[36]) * theta_inv));
+        dtheta_ratio_dtheta = ((((-scalar_t(19.0)) / scalar_t(3.0)) * theta_ratio) * theta_inv);
+        deccentricity_term_dtheta = (scalar_t(c[37]) * ((dtheta_ratio_dtheta * e_term_part) + (theta_ratio * d_eterm_part_dtheta)));
+    } else {
+        deccentricity_term_dtheta = scalar_t(0.0);
+    }
+    return (((term1_dtheta + term2_dtheta) + term3_dtheta) + deccentricity_term_dtheta);
+}
+
+// _Lambda_f_vec split for per-segment evaluation: _Lambda_f_vec_coeffs computes the
+// 25 subexpressions that depend only on (v0, e0, eta)
+// once per source; _Lambda_f_vec_eval evaluates the rest from (v).
+constexpr int _Lambda_f_vec_n_coeffs = 25;
+
+GWTF_HD inline void _Lambda_f_vec_coeffs(double v0, double e0, double eta, double* c)
+{
+    using scalar_t = double;
+    const scalar_t v0_log = log(v0);
+    c[0] = ((scalar_t(3715.0) / scalar_t(1008.0)) + ((scalar_t(55.0) / scalar_t(12.0)) * eta));
+    c[1] = (((scalar_t(15293365.0) / scalar_t(1016064.0)) + ((scalar_t(27145.0) / scalar_t(1008.0)) * eta)) + ((scalar_t(3085.0) / scalar_t(144.0)) * gwtf::ipow<2>(eta)));
+    c[2] = (((scalar_t(38645.0) / scalar_t(2016.0)) - ((scalar_t(65.0) / scalar_t(24.0)) * eta)) * scalar_t(gwtf::constants::pi));
+    c[3] = ((((((scalar_t(12348611926451.0) / scalar_t(18776862720.0)) - ((scalar_t(1712.0) / scalar_t(21.0)) * scalar_t(gwtf::constants::gamma_e))) - ((scalar_t(160.0) / scalar_t(3.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + ((((-scalar_t(15737765635.0)) / scalar_t(12192768.0)) + ((scalar_t(2255.0) / scalar_t(48.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) + ((scalar_t(76055.0) / scalar_t(6912.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(127825.0) / scalar_t(5184.0)) * gwtf::ipow<3>(eta)));
+    c[4] = ((((scalar_t(77096675.0) / scalar_t(2032128.0)) + ((scalar_t(378515.0) / scalar_t(12096.0)) * eta)) - ((scalar_t(74045.0) / scalar_t(6048.0)) * gwtf::ipow<2>(eta))) * scalar_t(gwtf::constants::pi));
+    c[5] = ((-(scalar_t(785.0) / scalar_t(272.0))) * gwtf::ipow<2>(e0));
+    c[6] = v0;
+    c[7] = ((scalar_t(6955261.0) / scalar_t(2215584.0)) + ((scalar_t(436441.0) / scalar_t(79128.0)) * eta));
+    c[8] = (((scalar_t(2833.0) / scalar_t(1008.0)) - ((scalar_t(197.0) / scalar_t(36.0)) * eta)) * gwtf::ipow<2>(v0));
+    c[9] = (((scalar_t(377.0) / scalar_t(72.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v0));
+    c[10] = (((scalar_t(377620541.0) / scalar_t(107433216.0)) + ((scalar_t(561233971.0) / scalar_t(31334688.0)) * eta)) + ((scalar_t(36339727.0) / scalar_t(2238192.0)) * gwtf::ipow<2>(eta)));
+    c[11] = (((scalar_t(19704254413.0) / scalar_t(2233308672.0)) - ((scalar_t(16718633.0) / scalar_t(9970128.0)) * eta)) - ((scalar_t(85978877.0) / scalar_t(2848608.0)) * gwtf::ipow<2>(eta)));
+    c[12] = gwtf::ipow<2>(v0);
+    c[13] = ((((-(scalar_t(1193251.0) / scalar_t(3048192.0))) - ((scalar_t(66317.0) / scalar_t(9072.0)) * eta)) + ((scalar_t(18155.0) / scalar_t(1296.0)) * gwtf::ipow<2>(eta))) * gwtf::ipow<4>(v0));
+    c[14] = (((scalar_t(131697334.0) / scalar_t(8456805.0)) + ((scalar_t(268652717.0) / scalar_t(9664920.0)) * eta)) * scalar_t(gwtf::constants::pi));
+    c[15] = ((((-scalar_t(3157483321.0)) / scalar_t(142430400.0)) + ((scalar_t(219563789.0) / scalar_t(5086800.0)) * eta)) * scalar_t(gwtf::constants::pi));
+    c[16] = (((scalar_t(2622133397.0) / scalar_t(159522048.0)) + ((scalar_t(164538257.0) / scalar_t(5697216.0)) * eta)) * scalar_t(gwtf::constants::pi));
+    c[17] = gwtf::ipow<3>(v0);
+    c[18] = ((((scalar_t(764881.0) / scalar_t(90720.0)) - ((scalar_t(949457.0) / scalar_t(22680.0)) * eta)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<5>(v0));
+    c[19] = (((((((((-scalar_t(204814565759250649.0)) / scalar_t(1061268280934400.0)) + ((scalar_t(12483797.0) / scalar_t(791280.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(365639621.0) / scalar_t(13022208.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(34787542048195.0) / scalar_t(137827049472.0)) - ((scalar_t(8764775.0) / scalar_t(1446912.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) + ((scalar_t(80353703837.0) / scalar_t(1640798208.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(5885194385.0) / scalar_t(175799808.0)) * gwtf::ipow<3>(eta))) + ((scalar_t(89383841.0) / scalar_t(2373840.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(26079003.0) / scalar_t(703360.0)) * scalar_t(1.0986122886681098)));
+    c[20] = ((((scalar_t(1069798992653.0) / scalar_t(108292681728.0)) + ((scalar_t(5894683956785.0) / scalar_t(189512193024.0)) * eta)) - ((scalar_t(39391912661.0) / scalar_t(752032512.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(7158926219.0) / scalar_t(80574912.0)) * gwtf::ipow<3>(eta)));
+    c[21] = ((scalar_t(420180449.0) / scalar_t(10173600.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)));
+    c[22] = (((((-scalar_t(8299372143511.0)) / scalar_t(6753525424128.0)) - ((scalar_t(6055808184535.0) / scalar_t(241197336576.0)) * eta)) + ((scalar_t(3499644089.0) / scalar_t(957132288.0)) * gwtf::ipow<2>(eta))) + ((scalar_t(7923586355.0) / scalar_t(102549888.0)) * gwtf::ipow<3>(eta)));
+    c[23] = gwtf::ipow<4>(v0);
+    c[24] = ((((((((((scalar_t(26531900578691.0) / scalar_t(168991764480.0)) - ((scalar_t(3317.0) / scalar_t(126.0)) * scalar_t(gwtf::constants::gamma_e))) + ((scalar_t(122833.0) / scalar_t(10368.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) + (((scalar_t(9155185261.0) / scalar_t(548674560.0)) - ((scalar_t(3977.0) / scalar_t(1152.0)) * gwtf::ipow<2>(scalar_t(gwtf::constants::pi)))) * eta)) - ((scalar_t(5732473.0) / scalar_t(1306368.0)) * gwtf::ipow<2>(eta))) - ((scalar_t(3090307.0) / scalar_t(139968.0)) * gwtf::ipow<3>(eta))) + ((scalar_t(87419.0) / scalar_t(1890.0)) * scalar_t(0.6931471805599453))) - ((scalar_t(26001.0) / scalar_t(560.0)) * scalar_t(1.0986122886681098))) - ((scalar_t(3317.0) / scalar_t(252.0)) * (scalar_t(2.772588722239781) + (scalar_t(2.0) * v0_log)))) * gwtf::ipow<6>(v0));
+}
+
+template <typename scalar_t>
+GWTF_HD inline scalar_t _Lambda_f_vec_eval(scalar_t v, const double* c)
+{
+    const scalar_t v_inv = scalar_t(1.0) / v;
+    const scalar_t v_log = log(v);
+    scalar_t term1 = ((scalar_t(1.0) + (scalar_t(c[0]) * gwtf::ipow<2>(v))) - ((scalar_t(10.0) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v)));
+    scalar_t term2 = (scalar_t(c[1]) * gwtf::ipow<4>(v));
+    scalar_t term3 = ((scalar_t(c[2]) * (scalar_t(3.0) * v_log)) * gwtf::ipow<5>(v));
+    scalar_t term4 = ((scalar_t(c[3]) - ((scalar_t(856.0) / scalar_t(21.0)) * (scalar_t(2.772588722239781) + (scalar_t(2.0) * v_log)))) * gwtf::ipow<6>(v));
+    scalar_t term5 = (scalar_t(c[4]) * gwtf::ipow<7>(v));
+    scalar_t term6 = ((scalar_t(c[5]) * gwtf::pow_third<19>((scalar_t(c[6]) * v_inv))) * ((((((((((((((((scalar_t(1.0) + (scalar_t(c[7]) * gwtf::ipow<2>(v))) + scalar_t(c[8])) - (((scalar_t(1114537.0) / scalar_t(141300.0)) * scalar_t(gwtf::constants::pi)) * gwtf::ipow<3>(v))) + scalar_t(c[9])) + (scalar_t(c[10]) * gwtf::ipow<4>(v))) + ((scalar_t(c[11]) * gwtf::ipow<2>(v)) * scalar_t(c[12]))) + scalar_t(c[13])) - (scalar_t(c[14]) * gwtf::ipow<5>(v))) + ((scalar_t(c[15]) * gwtf::ipow<3>(v)) * scalar_t(c[12]))) + ((scalar_t(c[16]) * gwtf::ipow<2>(v)) * scalar_t(c[17]))) + scalar_t(c[18])) + ((scalar_t(c[19]) + ((scalar_t(12483797.0) / scalar_t(1582560.0)) * (scalar_t(2.772588722239781) + (scalar_t(2.0) * v_log)))) * gwtf::ipow<6>(v))) + ((scalar_t(c[20]) * gwtf::ipow<4>(v)) * scalar_t(c[12]))) - ((scalar_t(c[21]) * gwtf::ipow<3>(v)) * scalar_t(c[17]))) + ((scalar_t(c[22]) * gwtf::ipow<2>(v)) * scalar_t(c[23]))) + scalar_t(c[24])));
+    scalar_t lamba_ = (((((term1 + term2) + term3) + term4) + term5) + term6);
+    return lamba_;
 }
 
 } // namespace taylort2ecc

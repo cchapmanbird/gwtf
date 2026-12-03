@@ -29,6 +29,7 @@ dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "numba",
+    "mpmath",  # tools/translate_pn.py
 ]
 
 
