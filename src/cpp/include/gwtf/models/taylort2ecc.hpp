@@ -16,8 +16,20 @@ struct TaylorT2Ecc {
     static constexpr int n_modes = 1;
     enum { M = 0, ETA, COSI, E0, D, F0, PHI_COAL, T_COAL };
 
+    // Per-source cache: the coefficients of the PN series in theta and v,
+    // which depend only on (theta_0, v0, e0, eta). Computing them once per
+    // source leaves track() a small fraction of the float64 work per segment.
+    enum {
+        C_XI = n_params + n_derived,
+        C_DXI = C_XI + pn::taylort2ecc::_Xi_n_coeffs,
+        C_LAMBDA = C_DXI + pn::taylort2ecc::_dXi_dtheta_n_coeffs,
+        C_END = C_LAMBDA + pn::taylort2ecc::_Lambda_f_vec_n_coeffs,
+    };
+    static constexpr int n_cache = C_END - C_XI;
+
     struct State {
-        double M, eta, e0, D, phi_coal, tc, v0, theta_0;
+        double M, eta, D, phi_coal, tc;
+        const double* p;  // prepared row (cache included)
     };
 
     GWTF_HD static double time_to_coalescence(double M, double eta, double e0, double f0)
@@ -46,42 +58,51 @@ struct TaylorT2Ecc {
         return true;
     }
 
-    GWTF_HD static State load(const double* p)
+    GWTF_HD static void precompute(double* p)
     {
-        State s;
-        s.M = p[M];
-        s.eta = p[ETA];
-        s.e0 = p[E0];
-        s.D = p[D];
-        s.phi_coal = p[PHI_COAL];
-        s.tc = p[T_COAL];
-        s.v0 = pow(constants::pi * s.M * p[F0], 1.0 / 3.0);
-        s.theta_0 = pow(s.tc * s.eta / (5.0 * s.M), -1.0 / 8.0);
-        return s;
+        using namespace pn::taylort2ecc;
+        const double v0 = std::cbrt(constants::pi * p[M] * p[F0]);
+        const double theta_0 = 1.0 / std::sqrt(std::sqrt(std::sqrt(p[T_COAL] * p[ETA] / (5.0 * p[M]))));
+        _Xi_coeffs(theta_0, p[E0], p[ETA], p + C_XI);
+        _dXi_dtheta_coeffs(theta_0, p[E0], p[ETA], false, p + C_DXI);
+        _Lambda_f_vec_coeffs(v0, p[E0], p[ETA], p + C_LAMBDA);
     }
 
+    GWTF_HD static State load(const double* p)
+    {
+        return State{p[M], p[ETA], p[D], p[PHI_COAL], p[T_COAL], p};
+    }
+
+    template <typename Real>
     GWTF_HD static bool track(const State& s, int /*mode*/, double t, ModeTrack& tr)
     {
         using namespace pn::taylort2ecc;
         const double pi = constants::pi;
-        const double tau = (s.tc - t) * s.eta / (5.0 * s.M);
-        // Powers of tau^(1/8) instead of double-precision pow (costly on GPUs).
-        const double tau_r8 = std::sqrt(std::sqrt(std::sqrt(tau)));
-        const double theta = 1.0 / tau_r8;  // tau^(-1/8)
+        // Divisions and pow are expensive in double precision on GPUs: use
+        // powers of theta = tau^(-1/8) (one division) for the negative powers
+        // of tau. Differences from the direct forms are a few ulp.
         const double dtau_dt = -s.eta / (5.0 * s.M);
-        const double dtheta_dt = (-1.0 / 8.0) / (tau * tau_r8) * dtau_dt;  // tau^(-9/8)
+        const double tau = (t - s.tc) * dtau_dt;
+        const double tau_r8 = std::sqrt(std::sqrt(std::sqrt(tau)));
+        const double theta = 1.0 / tau_r8;          // tau^(-1/8)
 
-        const double Xi = _Xi(theta, s.theta_0, s.e0, s.eta);
-        const double tau_prefac = 1.0 / 8.0 / ipow<3>(tau_r8) / (pi * s.M);
+        const double Xi = _Xi_eval(theta, s.p + C_XI);
+        const double tau_prefac = 0.125 * ipow<3>(theta) / (pi * s.M);
         const double freq = tau_prefac * Xi;
-        const double dXi_dt = _dXi_dtheta(theta, s.theta_0, s.e0, s.eta, false) * dtheta_dt;
-        const double d_prefactor_dt = -3.0 / 8.0 * dtau_dt / tau;
-        const double fdot = tau_prefac * (d_prefactor_dt * Xi + dXi_dt);
 
-        // pow, not cbrt: the phase scales as v^-5 ~ 1e8 rad, so one ulp in v
-        // moves it by ~5e-8 rad; pow keeps v bit-compatible with v1.
-        const double v = pow(pi * s.M * freq, 1.0 / 3.0);
-        tr.phi = 2.0 * (s.phi_coal - 1.0 / (32.0 * ipow<5>(v) * s.eta) * _Lambda_f_vec(v, s.v0, s.e0, s.eta));
+        // fdot only enters the kernel in Real precision: evaluate it there.
+        const Real theta_r = Real(theta);
+        const Real inv_tau = ipow<8>(theta_r);  // tau^(-1)
+        const Real dtau_dt_r = Real(dtau_dt);
+        const Real dtheta_dt = Real(-0.125) * theta_r * inv_tau * dtau_dt_r;  // tau^(-9/8)
+        const Real dXi_dt = _dXi_dtheta_eval<Real>(theta_r, false, s.p + C_DXI) * dtheta_dt;
+        const Real d_prefactor_dt = Real(-0.375) * dtau_dt_r * inv_tau;
+        const double fdot = double(Real(tau_prefac) * (d_prefactor_dt * Real(Xi) + dXi_dt));
+
+        // The phase scales as v^-5 ~ 1e8 rad, so one ulp in v moves it by
+        // ~5e-8 rad: cbrt is accurate to 1 ulp, like pow, at a fraction of the cost.
+        const double v = std::cbrt(pi * s.M * freq);
+        tr.phi = 2.0 * (s.phi_coal - 1.0 / (32.0 * ipow<5>(v) * s.eta) * _Lambda_f_vec_eval(v, s.p + C_LAMBDA));
         tr.f = freq;
         tr.fdot = fdot;
         // Newtonian (2,2) amplitude of h_lm (Eq. 79 of arXiv:0710.0614).

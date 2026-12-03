@@ -39,9 +39,10 @@ struct AnalyticSource {
 
     GWTF_HD State load(int64_t s) const { return M::load(params + s * stride); }
     GWTF_HD int n_modes() const { return M::n_modes; }
+    template <typename Real>
     GWTF_HD bool track(const State& st, int64_t, int mode, int, double t, ModeTrack& tr) const
     {
-        return M::track(st, mode, t, tr);
+        return M::template track<Real>(st, mode, t, tr);
     }
     GWTF_HD void ylm(const State& st, int64_t, int mode, double cosi, cplx<double>& Yp,
                      cplx<double>& Yn) const
@@ -64,6 +65,7 @@ struct NumericalSource {
 
     GWTF_HD State load(int64_t) const { return {}; }
     GWTF_HD int n_modes() const { return n_modes_; }
+    template <typename Real>
     GWTF_HD bool track(const State&, int64_t s, int mode, int t_idx, double, ModeTrack& tr) const
     {
         const double* q = tracks + ((s * n_modes_ + mode) * int64_t(nT) + t_idx) * 4;
@@ -122,7 +124,7 @@ struct SegmentEvaluator {
             t += g.dT / 2;
         for (int m = m_begin; m < m_end; ++m) {
             ModeTrack tr;
-            if (!src.track(st, s, m, t_idx, t, tr))
+            if (!src.template track<Real>(st, s, m, t_idx, t, tr))
                 continue;
             SM sm;
             if (!make_segment_mode<Real, NCH>(g, tr, amp_scale, sm))
@@ -531,7 +533,7 @@ struct TrackBody {
         for (int m = 0; m < M::n_modes; ++m) {
             ModeTrack tr;
             double* o = a.out + ((s * M::n_modes + m) * int64_t(nT) + t_idx) * 4;
-            if (M::track(st, m, t, tr)) {
+            if (M::template track<double>(st, m, t, tr)) {
                 o[0] = tr.amp;
                 o[1] = tr.phi;
                 o[2] = tr.f;
