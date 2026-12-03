@@ -56,7 +56,11 @@ def test_numerical_reproduces_analytic(backend, tdi, tukey, precision):
     tracks = analytic_as_tracks(ga, params)
     ylms = ylm22(params["cosi"])[:, None, :]
     r = resp if tdi else None
-    tol = 1e-12 if precision == "double" else 1e-6
+    # In single precision the analytic path evaluates fdot in float32 (the
+    # precision the Fresnel kernel uses it in), while tracks() hands the
+    # numerical path a double fdot: they agree to ~1e-5 of the peak, the same
+    # order as single vs double precision.
+    tol = 1e-12 if precision == "double" else 3e-5
     assert (
         rel_err(
             gm(tracks, ylms, parameters_response=r),
