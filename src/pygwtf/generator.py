@@ -155,8 +155,7 @@ class AnalyticTimeFrequencyWaveform(TimeFrequencyBase):
         """Run the model's unit conversion, derived parameters and time bounds."""
         xp = self.backend.xp
         n = raw.shape[0]
-        stride = self.model.num_parameters + self.model.num_derived_parameters
-        params = xp.empty((n, stride), np.float64)
+        params = xp.empty((n, self.model.prepared_stride), np.float64)
         seg_start = xp.empty(n, np.int32)
         seg_end = xp.empty(n, np.int32)
         c = self.config

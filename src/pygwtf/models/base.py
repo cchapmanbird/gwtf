@@ -66,6 +66,16 @@ class AnalyticModel:
         return self._info.id
 
     @property
+    def prepared_stride(self) -> int:
+        """Length of a prepared parameter row in the compiled core: inputs,
+        derived parameters and the model's per-source cache (``n_cache``)."""
+        return (
+            self.num_parameters
+            + self.num_derived_parameters
+            + getattr(self._info, "n_cache", 0)
+        )
+
+    @property
     def num_modes(self) -> int:
         """Number of harmonics produced by the compiled model."""
         return self._info.n_modes
@@ -103,9 +113,7 @@ class AnalyticModel:
         raw = xp.ascontiguousarray(
             params[:, : self.num_parameters], dtype=np.float64
         )
-        out = xp.zeros(
-            (n, self.num_parameters + self.num_derived_parameters), np.float64
-        )
+        out = xp.zeros((n, self.prepared_stride), np.float64)
         seg = xp.zeros(n, np.int32), xp.zeros(n, np.int32)
         grid = self.backend.core.Grid()
         grid.nT, grid.nF, grid.dT, grid.dF, grid.fmin = 1, 1, 1.0, 1.0, 1.0
@@ -120,4 +128,4 @@ class AnalyticModel:
             1.0,
             self.backend.stream_ptr(),
         )
-        parameters[...] = out
+        parameters[...] = out[:, : self.num_parameters + self.num_derived_parameters]

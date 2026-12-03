@@ -16,8 +16,20 @@ struct TaylorT3Spin {
     static constexpr int n_modes = 1;
     enum { M = 0, ETA, COSI, D, F0, S1, S2, PHI_COAL, T_COAL, DELTA, SIGMA, S };
 
+    // Per-source cache: the coefficients of the PN series in x and tau,
+    // which depend only on (sigma, delta, eta, s). Computing them once per
+    // source leaves track() a few dozen float64 operations per segment.
+    enum {
+        C_PHASE = n_params + n_derived,
+        C_TAU_TO_X = C_PHASE + pn::taylort3spin::phase_n_coeffs,
+        C_FDOT = C_TAU_TO_X + pn::taylort3spin::tau_to_x_n_coeffs,
+        C_END = C_FDOT + pn::taylort3spin::frequency_derivative_n_coeffs,
+    };
+    static constexpr int n_cache = C_END - C_PHASE;
+
     struct State {
-        double M, eta, D, phi_coal, tc, delta, sigma, s;
+        double M, eta, D, phi_coal, tc;
+        const double* p;  // prepared row (cache included)
     };
 
     GWTF_HD static void compute_derived(double* p)
@@ -49,21 +61,31 @@ struct TaylorT3Spin {
         return true;
     }
 
-    GWTF_HD static State load(const double* p)
+    GWTF_HD static void precompute(double* p)
     {
-        return State{p[M], p[ETA], p[D], p[PHI_COAL], p[T_COAL], p[DELTA], p[SIGMA], p[S]};
+        using namespace pn::taylort3spin;
+        phase_coeffs(p[SIGMA], p[DELTA], p[ETA], p[S], p + C_PHASE);
+        tau_to_x_coeffs(p[SIGMA], p[DELTA], p[ETA], p[S], p + C_TAU_TO_X);
+        frequency_derivative_coeffs(p[SIGMA], p[DELTA], p[ETA], p[S], p + C_FDOT);
     }
 
+    GWTF_HD static State load(const double* p)
+    {
+        return State{p[M], p[ETA], p[D], p[PHI_COAL], p[T_COAL], p};
+    }
+
+    template <typename Real>
     GWTF_HD static bool track(const State& s, int /*mode*/, double t, ModeTrack& tr)
     {
         using namespace pn::taylort3spin;
         const double pi = constants::pi;
         const double tau = s.eta * (s.tc - t) / (5.0 * s.M);
-        const double x = tau_to_x(tau, s.sigma, s.delta, s.eta, s.s);
+        const double x = tau_to_x_eval(tau, s.p + C_TAU_TO_X);
         const double freq = x * std::sqrt(x) / (pi * s.M);
-        tr.phi = 2.0 * (s.phi_coal - phase(x, s.sigma, s.delta, s.eta, s.s));
+        tr.phi = 2.0 * (s.phi_coal - phase_eval(x, s.p + C_PHASE));
         tr.f = freq;
-        tr.fdot = frequency_derivative(tau, s.sigma, s.delta, s.eta, s.s) / (s.M * s.M);
+        // fdot only enters the kernel in Real precision: evaluate it there.
+        tr.fdot = double(frequency_derivative_eval<Real>(Real(tau), s.p + C_FDOT) / Real(s.M * s.M));
         const double v = std::cbrt(pi * s.M * freq);
         tr.amp = 8.0 * std::sqrt(pi / 5.0) * s.eta * s.M / s.D * (v * v);
         return true;
