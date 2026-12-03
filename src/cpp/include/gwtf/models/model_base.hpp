@@ -15,6 +15,16 @@
 //                                   double& t_start, double& t_end);
 //       Times between which the signal is inside [f_lo, f_hi]. Return false
 //       if the signal is in band throughout (no bounds).
+//   static constexpr int n_cache;        // optional (default 0): per-source
+//                                        // cache slots after the derived ones
+//   GWTF_HD static void precompute(double* p);
+//       Optional (required if n_cache > 0). Runs once per source after
+//       compute_derived and fills p[n_params + n_derived, ... + n_cache) with
+//       per-source quantities that track() would otherwise recompute for
+//       every segment (e.g. the coefficients of the PN series; see the
+//       <fn>_coeffs / <fn>_eval functions emitted by tools/translate_pn.py).
+//       The model's float64 work per (source, segment) is what limits the
+//       GPU throughput, so this is where hoisting pays off.
 //   GWTF_HD static State load(const double* p);
 //   GWTF_HD static bool track(const State& s, int mode, double t, ModeTrack& tr);
 //       Phase, frequency, fdot and amplitude of `mode` at time t (seconds
@@ -38,3 +48,23 @@
 #include "gwtf/fresnel.hpp"
 #include "gwtf/math.hpp"
 #include "gwtf/response.hpp"
+
+#include <type_traits>
+
+namespace gwtf {
+
+// Number of per-source cache slots of a model (M::n_cache, or 0 if absent).
+template <class M, class = void>
+struct model_cache_size : std::integral_constant<int, 0> {};
+template <class M>
+struct model_cache_size<M, std::void_t<decltype(M::n_cache)>>
+    : std::integral_constant<int, M::n_cache> {};
+
+// Length of a prepared parameter row: inputs, derived parameters, cache.
+template <class M>
+constexpr int model_stride()
+{
+    return M::n_params + M::n_derived + model_cache_size<M>::value;
+}
+
+} // namespace gwtf

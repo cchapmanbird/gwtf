@@ -507,6 +507,8 @@ struct PrepareBody {
         for (int i = a.n_raw; i < a.stride; ++i)
             p[i] = 0.0;
         M::compute_derived(p);
+        if constexpr (model_cache_size<M>::value > 0)
+            M::precompute(p);
         double t0 = 0.0, t1 = 0.0;
         const bool bounded = M::time_bounds(p, a.f_lo, a.f_hi, t0, t1);
         segment_range(a.grid, bounded, t0, t1, a.seg_start[s], a.seg_end[s]);
@@ -631,6 +633,10 @@ void with_waveform_source(const SourceArgs& s, const Grid& g, F&& f)
     } else {
         with_analytic_model(s.model, [&](auto mt) {
             using M = typename decltype(mt)::type;
+            if (s.param_stride != model_stride<M>())
+                throw std::invalid_argument(std::string("pygwtf: prepared parameter rows of ") + M::name
+                                            + " must have " + std::to_string(model_stride<M>())
+                                            + " entries (n_params + n_derived + n_cache)");
             f(AnalyticSource<M>{s.params, s.param_stride});
         });
     }
@@ -777,7 +783,7 @@ void dispatch_prepare(Exec& ex, const PrepareArgs& a)
 {
     with_analytic_model(a.model, [&](auto mt) {
         using M = typename decltype(mt)::type;
-        if (a.n_raw != M::n_params || a.stride != M::n_params + M::n_derived)
+        if (a.n_raw != M::n_params || a.stride != model_stride<M>())
             throw std::invalid_argument(std::string("pygwtf: parameter count mismatch for ") + M::name);
         ex.launch(a.n_src, PrepareBody<M>{a});
     });
@@ -788,6 +794,9 @@ void dispatch_tracks(Exec& ex, const TrackArgs& a)
 {
     with_analytic_model(a.model, [&](auto mt) {
         using M = typename decltype(mt)::type;
+        if (a.stride != model_stride<M>())
+            throw std::invalid_argument(std::string("pygwtf: prepared parameter rows of ") + M::name
+                                        + " must have " + std::to_string(model_stride<M>()) + " entries");
         ex.launch(a.n_src * a.grid.nT, TrackBody<M>{a});
     });
 }

@@ -115,13 +115,14 @@ int32_t n_channels_of(ResponseKind k) { return k == ResponseKind::TDI2 ? 3 : 2; 
 struct ModelInfo {
     int32_t id;
     std::string name;
-    int32_t n_params, n_derived, n_modes;
+    int32_t n_params, n_derived, n_modes, n_cache;
 };
 
 std::vector<ModelInfo> model_list()
 {
     std::vector<ModelInfo> v;
-#define GWTF_INFO(ID, TYPE) v.push_back({ID, TYPE::name, TYPE::n_params, TYPE::n_derived, TYPE::n_modes});
+#define GWTF_INFO(ID, TYPE) \
+    v.push_back({ID, TYPE::name, TYPE::n_params, TYPE::n_derived, TYPE::n_modes, model_cache_size<TYPE>::value});
     GWTF_ANALYTIC_MODELS(GWTF_INFO)
 #undef GWTF_INFO
     return v;
@@ -152,7 +153,7 @@ SourceArgs make_sources(const Grid& g, int32_t model, int64_t n_src, const In& p
         s.ylms = check(ylms, "ylms", DT::C128, Precision::Double, {n_src, s.n_modes, 2});
     } else {
         if (!params.is_valid() || params.ndim() != 2)
-            throw nb::value_error("params must have shape (n_src, n_params + n_derived)");
+            throw nb::value_error("params must have shape (n_src, n_params + n_derived + n_cache)");
         s.param_stride = int32_t(params.shape(1));
         s.params = static_cast<const double*>(
             check(params, "params", DT::F64, Precision::Double, {n_src, s.param_stride}));
@@ -261,7 +262,8 @@ NB_MODULE(_core_cpu, m)
         .def_ro("name", &ModelInfo::name)
         .def_ro("n_params", &ModelInfo::n_params)
         .def_ro("n_derived", &ModelInfo::n_derived)
-        .def_ro("n_modes", &ModelInfo::n_modes);
+        .def_ro("n_modes", &ModelInfo::n_modes)
+        .def_ro("n_cache", &ModelInfo::n_cache);
     m.def("models", &model_list, "Compiled analytic models.");
 
     m.def(
