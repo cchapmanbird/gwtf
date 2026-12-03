@@ -65,8 +65,10 @@ Precision
 ``precision="single"`` (the default) is the fast path; ``precision="double"``
 keeps float64 throughout.
 
-* Mode phases reach 1e7--1e8 rad, so the analytic model (and numerical tracks) 
-  stay in float64.
+* Mode phases reach 1e7--1e10 rad, so the phase and frequency of the analytic
+  model (and numerical tracks) stay in float64. The frequency derivative only
+  enters the Fresnel kernel, so in single precision analytic models evaluate
+  it in float32 (``track<Real>``, see ``model_base.hpp``).
 * The mode phase and the ``f T`` term are reduced modulo 2 pi in double; 
   frequencies enter the per-bin arithmetic as offsets from the nearest bin. 
   Single precision only ever sees O(1)-cycle quantities, suppressing round-off.
@@ -78,6 +80,14 @@ keeps float64 throughout.
 
 Measured against v2 double precision, single-precision waveforms agree to
 ~2e-5 of the peak and segment-summed statistics to ~1e-6.
+
+On GPUs with few float64 units (e.g. the L40S, at 1/64 of the float32 rate),
+the single-precision path is limited by the float64 model evaluation, done
+once per (source, segment): the float32 per-bin work is hidden behind it, so
+a wider ``kernel_width`` costs almost nothing. ``tools/translate_pn.py``
+therefore rewrites the PN series to avoid float64 divisions and
+transcendentals (reciprocal multiplications, shared logarithms, ``cbrt``
+instead of ``pow``); hand-written model code should do the same.
 
 Adding an analytic model
 ------------------------
