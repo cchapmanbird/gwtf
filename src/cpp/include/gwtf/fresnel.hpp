@@ -27,7 +27,22 @@ struct Grid {
     double dF;
     double fmin;
     double tukey_alpha;    // only read by the Tukey window
+    // Derived on the host by with_derived() (see ops.hpp); not set from Python.
+    double inv_dF = 0.0;       // 1 / dF
+    double extra_scale = 0.0;  // dT / (2 dF) (midpoint) or dT / dF: bins swept per unit |fdot|
+    double step_hc = 0.0;      // remainder(dF dT, 2) (midpoint), else 0
 };
+
+GWTF_HD inline double rem2(double x);
+
+// The grid with its derived constants filled in (host side, once per call).
+inline Grid with_derived(Grid g)
+{
+    g.inv_dF = 1.0 / g.dF;
+    g.extra_scale = g.midpoint ? (g.dT / 2.0) / g.dF : g.dT / g.dF;
+    g.step_hc = g.midpoint ? rem2(g.dF * g.dT) : 0.0;
+    return g;
+}
 
 enum class WindowKind : int32_t { Boxcar = 0, Tukey = 1 };
 
@@ -85,31 +100,29 @@ struct ModeTrack {
     double amp;   // amplitude
 };
 
-// Build the segment constants. Returns false if the mode contributes nothing
-// (non-finite track, zero amplitude, non-positive frequency, or no bins on
-// the grid). Bin ranges and rounding reproduce v1 exactly.
-template <typename Real, int NCH>
-GWTF_HD inline bool make_segment_mode(const Grid& g, const ModeTrack& tr, double amp_scale,
-                                      SegmentMode<Real, NCH>& sm)
+// Bin range [lo, hi] and centre bin of a mode track, or false if it contributes nothing
+// (non-finite track, zero amplitude, non-positive frequency, or no bins on the grid). Bin ranges
+// and rounding reproduce v1 exactly.
+GWTF_HD inline bool segment_bins(const Grid& g, const ModeTrack& tr, int& lo, int& hi, int& center)
 {
-    if (!(is_finite(tr.phi) && is_finite(tr.f) && is_finite(tr.fdot) && is_finite(tr.amp)))
+    if (!(is_finite_bits(tr.phi) && is_finite_bits(tr.f) && is_finite_bits(tr.fdot) && is_finite_bits(tr.amp)))
         return false;
     if (tr.amp == 0.0 || !(tr.f > 0.0))
         return false;
 
-    // Bin nearest the mode frequency (round half to even, as Python round()).
-    double c = std::rint((tr.f - g.fmin) / g.dF);
+    // Bin nearest the mode frequency (round half to even, as Python round()). Multiplying by
+    // 1/dF rather than dividing (a long fp64 sequence) can only change the rounding when the
+    // quotient is within an ulp of a half-integer.
+    double c = std::rint((tr.f - g.fmin) * g.inv_dF);
     if (!(c > -1.0e9 && c < 1.0e9))
         return false;
-    const int center = int(c);
+    center = int(c);
 
     // Extra bins swept by fdot over the segment, as v1 (using |fdot|).
-    double extra_d = g.midpoint ? (std::fabs(tr.fdot) * g.dT / 2.0) / g.dF
-                                : (std::fabs(tr.fdot) * g.dT) / g.dF;
+    double extra_d = std::fabs(tr.fdot) * g.extra_scale;
     if (!(extra_d < double(g.nF)))
         extra_d = double(g.nF);
     const int extra = int(extra_d);
-    int lo, hi;
     if (g.midpoint) {
         lo = center - g.kernel_width - extra;
         hi = center + g.kernel_width + extra;
@@ -121,33 +134,50 @@ GWTF_HD inline bool make_segment_mode(const Grid& g, const ModeTrack& tr, double
         lo = 0;
     if (hi > g.nF - 1)
         hi = g.nF - 1;
-    if (lo > hi)
+    return lo <= hi;
+}
+
+// std::remainder(x, 2.0), exactly (x / 2, 2 n and the difference are exact), without the
+// general remainder loop.
+GWTF_HD inline double rem2(double x) { return x - 2.0 * std::rint(0.5 * x); }
+
+// Build the segment constants. Returns false if the mode contributes nothing (see segment_bins).
+template <typename Real, int NCH>
+GWTF_HD inline bool make_segment_mode(const Grid& g, const ModeTrack& tr, double amp_scale,
+                                      SegmentMode<Real, NCH>& sm)
+{
+    int lo, hi, center;
+    if (!segment_bins(g, tr, lo, hi, center))
         return false;
 
     const double f_c = g.fmin + double(center) * g.dF;
-    const double afdot = std::fabs(tr.fdot);
-    const double s2f = std::sqrt(2.0 * afdot);
 
     sm.f_lo = lo;
     sm.f_hi = hi;
     sm.center = center;
-    sm.amp_prefac = Real(tr.amp * amp_scale / s2f);
-    sm.sqrt2fdot = Real(s2f);
-    sm.fdot = Real(tr.fdot);
-    sm.inv_fdot = Real(1.0 / tr.fdot);
     sm.sgn = tr.fdot >= 0.0 ? Real(1) : Real(-1);
     sm.df0 = Real(tr.f - f_c);
+    // Quantities that are only used in Real are computed in Real (double is 1/64 rate on
+    // consumer and workstation GPUs).
+    const Real fdot = Real(tr.fdot);
+    const Real s2f = std::sqrt(Real(2) * std::fabs(fdot));
+    sm.amp_prefac = Real(tr.amp * amp_scale) / s2f;
+    sm.sqrt2fdot = s2f;
+    sm.fdot = fdot;
+    sm.inv_fdot = Real(1) / fdot;
 
     // Constant phase in half-cycles: phi / pi, minus f_c T for the midpoint
-    // convention (the -2 pi f_bin T/2 factor), reduced exactly in double.
-    double ph = std::remainder(tr.phi, constants::two_pi) / constants::pi;
+    // convention (the -2 pi f_bin T/2 factor), reduced in double. rem2(x) is
+    // std::remainder(x, 2) exactly; phi / pi is rounded once (relative error
+    // 1e-16, far below the float resolution of the reduced phase).
+    double ph = rem2(tr.phi * (1.0 / constants::pi));
     if (g.midpoint) {
-        ph -= std::remainder(f_c * g.dT, 2.0);
-        sm.step_hc = Real(std::remainder(g.dF * g.dT, 2.0));
+        ph -= rem2(f_c * g.dT);
+        sm.step_hc = Real(g.step_hc);
     } else {
         sm.step_hc = Real(0);
     }
-    sm.phase0_hc = Real(std::remainder(ph, 2.0));
+    sm.phase0_hc = Real(rem2(ph));
     return true;
 }
 

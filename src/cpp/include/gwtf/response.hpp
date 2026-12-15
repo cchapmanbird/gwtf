@@ -97,9 +97,12 @@ struct TDI2Response {
         // Angles are O(1): working precision is sufficient here.
         Source s;
         const Real lam = Real(rp.lam), beta = Real(rp.beta), pol = Real(rp.pol);
-        const Real cl = std::cos(lam), sl = std::sin(lam);
-        const Real c2l = std::cos(Real(2) * lam), s2l = std::sin(Real(2) * lam);
-        const Real cb = std::cos(beta), sb = std::sin(beta);
+        // three sincos and double-angle identities (ten separate sin/cos before)
+        Real sl, cl, sb, cb, sp, cp;
+        sincos_real(lam, &sl, &cl);
+        sincos_real(beta, &sb, &cb);
+        sincos_real(Real(2) * pol, &sp, &cp);
+        const Real c2l = cl * cl - sl * sl, s2l = Real(2) * sl * cl;
         const Real cl2 = cl * cl, sl2 = sl * sl, cb2 = cb * cb, sb2 = sb * sb;
         const Real cbsl = cb * sl, cbsbsl = cbsl * sb, cbcl = cb * cl, cbclsb = cbcl * sb;
         const Real clslprod = cl * (Real(1) + sb2) * sl;
@@ -110,8 +113,7 @@ struct TDI2Response {
         const Real Pc[3][3] = {{sb * s2l, -c2l * sb, -cbsl},
                                {-c2l * sb, Real(-2) * cl * sb * sl, cbcl},
                                {-cbsl, cbcl, Real(0)}};
-        const cplx<Real> e = cplx<Real>(std::cos(Real(2) * pol), -std::sin(Real(2) * pol))
-                             * Real(pol_convention);
+        const cplx<Real> e = cplx<Real>(cp, -sp) * Real(pol_convention);
         for (int i = 0; i < 3; ++i)
             for (int j = 0; j < 3; ++j)
                 s.part[i][j] = e * cplx<Real>(Pp[i][j], Pc[i][j]);
