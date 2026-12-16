@@ -33,6 +33,7 @@ namespace gwtf {
 template <class M>
 struct AnalyticSource {
     static constexpr int fused_capacity = M::n_modes;
+    static constexpr bool cheap_tracks = false;
     using State = typename M::State;
     const double* params;
     int32_t stride;
@@ -57,6 +58,7 @@ struct AnalyticSource {
 template <int Cap>
 struct NumericalSource {
     static constexpr int fused_capacity = Cap;
+    static constexpr bool cheap_tracks = true;
     struct State {};
     const double* tracks;      // (n_src, n_modes, nT, 4)
     const cplx<double>* ylms;  // (n_src, n_modes, 2)
@@ -91,6 +93,7 @@ struct NumericalSource {
 template <typename Real, class Src, class Resp, WindowKind WK>
 struct SegmentEvaluator {
     static constexpr int NCH = Resp::n_channels;
+    static constexpr bool Src_cheap_tracks = Src::cheap_tracks;
     using SM = SegmentMode<Real, NCH>;
 
     Grid g;
@@ -134,6 +137,18 @@ struct SegmentEvaluator {
             resp.coefficients(rs, rg, Yp, Yn, tr.f, sm.coef);
             f(sm);
         }
+    }
+
+    // Bin range of mode m of source s in segment t_idx (false: no contribution).
+    GWTF_HD bool mode_bins(int64_t s, int t_idx, int m, int& lo, int& hi) const
+    {
+        const auto st = src.load(s);
+        double t = g.dT * t_idx;
+        if (g.midpoint)
+            t += g.dT / 2;
+        ModeTrack tr;
+        int center;
+        return src.template track<Real>(st, s, m, t_idx, t, tr) && segment_bins(g, tr, lo, hi, center);
     }
 
     // Window kernel of one segment mode at absolute bin f_idx.
@@ -256,6 +271,23 @@ struct WaveformBody {
     }
 };
 
+// Statistic task order. Segment-major (threads resident together share the data
+// rows of one segment) pays in single precision, where the kernels are bound by
+// memory traffic. In double they are bound by fp64 throughput, and source-major
+// keeps the modes and bin ranges of a warp's threads alike, so divergence is lower.
+template <typename Real>
+inline constexpr bool segment_major = std::is_same_v<Real, float>;
+
+// Minimum resident blocks per SM requested of the GPU compiler for a statistic kernel
+// (__launch_bounds__, CUDA only; 0: no bound), i.e. a register cap of
+// 65536 / (128 * min_blocks) per thread. Only the single-precision cross-term sweep of
+// numerical tracks gains (L40S, 16 modes, TDI2: 4 blocks = 128 registers, 96 -> 91 ms;
+// 5 blocks spills, 106 ms). The self-term kernels are bound by L2 traffic and the
+// double-precision ones by fp64 throughput, and neither moves with a bound.
+template <class Ev, typename Real, int Cap>
+inline constexpr int statistic_min_blocks
+    = (std::is_same_v<Real, float> && Cap > 1 && Ev::Src_cheap_tracks) ? 4 : 0;
+
 template <class Ev, typename Real, NoiseKind NK, int Cap>
 struct StatisticBody {
     static_assert(Cap <= 256, "mode order is held in uint8_t");
@@ -264,8 +296,10 @@ struct StatisticBody {
     Ev ev;
     NoiseView<Real, NCH, NK> nv;
     cplx<Real>* out;  // (n_src, nT, 2)
+    int64_t n_src;
 
     using NV = NoiseView<Real, NCH, NK>;
+    static constexpr int min_blocks = statistic_min_blocks<Ev, Real, Cap>;
 
     GWTF_HD void self_terms(const SM& sm, int t, const NV& v, cplx<Real>& dh, Real& hh) const
     {
@@ -279,11 +313,19 @@ struct StatisticBody {
         }
     }
 
-    GWTF_HD void operator()(int64_t idx) const
+    GWTF_HD void operator()(int64_t task) const
     {
         const int nT = ev.g.nT;
-        const int64_t s = idx / nT;
-        const int t = int(idx - s * nT);
+        int t;
+        int64_t s;
+        if constexpr (segment_major<Real>) {
+            t = int(task / n_src);
+            s = task - int64_t(t) * n_src;
+        } else {
+            s = task / nT;
+            t = int(task - s * nT);
+        }
+        const int64_t idx = s * nT + t;
         NV v;
         if (!nv.select(s, v)) {
             out[idx * 2 + 0] = cplx<Real>(quiet_nan<Real>(), quiet_nan<Real>());
@@ -295,6 +337,82 @@ struct StatisticBody {
         if (ev.in_band(s, t)) {
             if constexpr (Cap <= 1) {
                 ev.for_each_mode(s, t, [&](const SM& sm) { self_terms(sm, t, v, dh, hh); });
+            } else if constexpr (Ev::Src_cheap_tracks) {
+                // Multi-mode, cross terms included, two passes: the bin ranges of the modes
+                // first (sorted by f_lo), then each isolated mode with its constants in
+                // registers, and only clusters of overlapping modes through local memory.
+                int lo[Cap], hi[Cap];
+                uint8_t mi[Cap];
+                int n = 0;
+                const int nm = ev.src.n_modes();
+                for (int m = 0; m < nm && n < Cap; ++m) {
+                    int a, b;
+                    if (!ev.mode_bins(s, t, m, a, b))
+                        continue;
+                    int k = n;
+                    while (k > 0 && lo[k - 1] > a) {
+                        lo[k] = lo[k - 1];
+                        hi[k] = hi[k - 1];
+                        mi[k] = mi[k - 1];
+                        --k;
+                    }
+                    lo[k] = a;
+                    hi[k] = b;
+                    mi[k] = uint8_t(m);
+                    ++n;
+                }
+                const int64_t tf0 = int64_t(t) * ev.g.nF;
+                int k0 = 0;
+                while (k0 < n) {
+                    int k1 = k0 + 1;
+                    int top = hi[k0];
+                    while (k1 < n && lo[k1] <= top) {
+                        top = hi[k1] > top ? hi[k1] : top;
+                        ++k1;
+                    }
+                    if (k1 == k0 + 1) {
+                        ev.for_modes(s, t, mi[k0], mi[k0] + 1, [&](const SM& sm) { self_terms(sm, t, v, dh, hh); });
+                    } else if (k1 == k0 + 2) {
+                        // Two overlapping modes, e.g. (l, m, p) and (l, m', p) of an eccentric
+                        // binary, which differ by the periastron precession: both in registers.
+                        SM a, b;
+                        ev.for_modes(s, t, mi[k0], mi[k0] + 1, [&](const SM& sm) { a = sm; });
+                        ev.for_modes(s, t, mi[k0 + 1], mi[k0 + 1] + 1,
+                                     [&](const SM& sm) { b = sm; });
+                        for (int f = lo[k0]; f <= top; ++f) {
+                            cplx<Real> H[NCH];
+                            if (f >= a.f_lo && f <= a.f_hi) {
+                                const cplx<Real> F = ev.kernel(a, f);
+                                for (int c = 0; c < NCH; ++c)
+                                    H[c] += a.coef[c] * F;
+                            }
+                            if (f >= b.f_lo && f <= b.f_hi) {
+                                const cplx<Real> F = ev.kernel(b, f);
+                                for (int c = 0; c < NCH; ++c)
+                                    H[c] += b.coef[c] * F;
+                            }
+                            v.accumulate(tf0 + f, H, dh, hh);
+                        }
+                    } else {
+                        SM modes[Cap];
+                        int nc = 0;
+                        for (int k = k0; k < k1; ++k)
+                            ev.for_modes(s, t, mi[k], mi[k] + 1, [&](const SM& sm) { modes[nc++] = sm; });
+                        for (int f = lo[k0]; f <= top; ++f) {
+                            cplx<Real> H[NCH];
+                            for (int k = 0; k < nc; ++k) {
+                                const SM& sm = modes[k];
+                                if (f < sm.f_lo || f > sm.f_hi)
+                                    continue;
+                                const cplx<Real> F = ev.kernel(sm, f);
+                                for (int c = 0; c < NCH; ++c)
+                                    H[c] += sm.coef[c] * F;
+                            }
+                            v.accumulate(tf0 + f, H, dh, hh);
+                        }
+                    }
+                    k0 = k1;
+                }
             } else {
                 // Multi-mode, cross terms included: the inner products are taken of
                 // the summed signal H(f) = sum_j h_j(f), since |H|^2 contains every
@@ -363,12 +481,21 @@ struct ModeStatisticBody {
     NoiseView<Real, Ev::NCH, NK> nv;
     cplx<Real>* out;  // (n_src, nT, 2)
     int32_t n_modes;
+    int64_t n_src;
 
-    GWTF_HD void operator()(int64_t idx) const
+    GWTF_HD void operator()(int64_t task) const
     {
         const int nT = ev.g.nT;
-        const int64_t sm_idx = idx / nT;
-        const int t = int(idx - sm_idx * nT);
+        int t;
+        int64_t sm_idx;
+        if constexpr (segment_major<Real>) {
+            const int64_t per_t = n_src * n_modes;
+            t = int(task / per_t);
+            sm_idx = task - int64_t(t) * per_t;
+        } else {
+            sm_idx = task / nT;
+            t = int(task - sm_idx * nT);
+        }
         const int64_t s = sm_idx / n_modes;
         const int m = int(sm_idx - s * n_modes);
         Real* o = reinterpret_cast<Real*>(out + (s * nT + t) * 2);
@@ -675,7 +802,7 @@ void dispatch_waveform(Exec& ex, const WaveformArgs& a)
                 with_waveform_source(a.src, a.grid, [&](auto src) {
                     using Src = decltype(src);
                     using Ev = SegmentEvaluator<Real, Src, Resp, WK>;
-                    Ev ev{a.grid, src, resp, a.src.response, a.src.seg_start, a.src.seg_end,
+                    Ev ev{with_derived(a.grid), src, resp, a.src.response, a.src.seg_start, a.src.seg_end,
                           tukey_taper_phase<Real>(a.window == WindowKind::Tukey ? a.grid.tukey_alpha : 1.0),
                           a.amp_scale};
                     WaveformBody<Ev, Real> body{ev, static_cast<cplx<Real>*>(a.out)};
@@ -700,7 +827,7 @@ void dispatch_statistic(Exec& ex, const StatisticArgs& a)
                     auto* out = static_cast<cplx<Real>*>(a.out);
                     auto make_ev = [&](auto src) {
                         return SegmentEvaluator<Real, decltype(src), Resp, WK>{
-                            a.grid, src, resp, a.src.response, a.src.seg_start, a.src.seg_end,
+                            with_derived(a.grid), src, resp, a.src.response, a.src.seg_start, a.src.seg_end,
                             tukey_taper_phase<Real>(a.window == WindowKind::Tukey ? a.grid.tukey_alpha : 1.0),
                             a.noise.scale};
                     };
@@ -716,10 +843,10 @@ void dispatch_statistic(Exec& ex, const StatisticArgs& a)
                         const auto nv = NoiseView<Real, Ev::NCH, NK>::from(a.noise, a.grid);
                         if (a.mode == StatisticMode::ModeParallel) {
                             ex.zero(a.out, size_t(a.src.n_src) * size_t(a.grid.nT) * 2 * sizeof(cplx<Real>));
-                            ModeStatisticBody<Ev, Real, NK> body{ev, nv, out, a.src.n_modes};
+                            ModeStatisticBody<Ev, Real, NK> body{ev, nv, out, a.src.n_modes, a.src.n_src};
                             ex.launch(a.src.n_src * a.src.n_modes * a.grid.nT, body);
                         } else if (a.mode == StatisticMode::SegmentLoop) {
-                            StatisticBody<Ev, Real, NK, 0> body{ev, nv, out};
+                            StatisticBody<Ev, Real, NK, 0> body{ev, nv, out, a.src.n_src};
                             ex.launch(a.src.n_src * a.grid.nT, body);
                         } else {
                             throw std::invalid_argument("pygwtf: unknown statistic mode");
@@ -731,7 +858,7 @@ void dispatch_statistic(Exec& ex, const StatisticArgs& a)
                         const auto ev = make_ev(src);
                         using Ev = std::remove_const_t<decltype(ev)>;
                         const auto nv = NoiseView<Real, Ev::NCH, NK>::from(a.noise, a.grid);
-                        StatisticBody<Ev, Real, NK, Src::fused_capacity> body{ev, nv, out};
+                        StatisticBody<Ev, Real, NK, Src::fused_capacity> body{ev, nv, out, a.src.n_src};
                         ex.launch(a.src.n_src * a.grid.nT, body);
                     });
                 });

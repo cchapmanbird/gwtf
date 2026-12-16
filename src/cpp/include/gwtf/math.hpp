@@ -1,6 +1,9 @@
 // Scalar math helpers usable on host and device.
 #pragma once
 
+#include <cstdint>
+#include <cstring>
+
 #include "gwtf/complex.hpp"
 #include "gwtf/config.hpp"
 #include "gwtf/constants.hpp"
@@ -77,5 +80,33 @@ GWTF_HD inline cplx<T> expipi(T x)
 GWTF_HD inline double frac_centered(double x) { return x - std::rint(x); }
 
 GWTF_HD inline bool is_finite(double x) { return std::isfinite(x); }
+
+// sincos in the working precision.
+GWTF_HD inline void sincos_real(float x, float* s, float* c)
+{
+#if defined(GWTF_DEVICE_PASS)
+    ::sincosf(x, s, c);
+#else
+    *s = std::sin(x);
+    *c = std::cos(x);
+#endif
+}
+GWTF_HD inline void sincos_real(double x, double* s, double* c)
+{
+#if defined(GWTF_DEVICE_PASS)
+    ::sincos(x, s, c);
+#else
+    *s = std::sin(x);
+    *c = std::cos(x);
+#endif
+}
+
+// isfinite on the exponent bits: integer work only (std::isfinite compiles to fp64 compares).
+GWTF_HD inline bool is_finite_bits(double x)
+{
+    uint64_t u;
+    std::memcpy(&u, &x, sizeof u);
+    return ((u >> 52) & 0x7ff) != 0x7ff;
+}
 
 } // namespace gwtf
