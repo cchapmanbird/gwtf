@@ -9,6 +9,7 @@ from conftest import (
     rel_err,
     requires_gpu,
     responses,
+    with_response,
     t2_params,
     t3_params,
 )
@@ -39,18 +40,14 @@ def make(
 
 
 def statistic_inputs(model, tdi, full_invC, scale=1e-40):
-    params = MODELS[model][1](N_SRC)
     resp = responses(N_SRC) if tdi else None
+    params = with_response(MODELS[model][1](N_SRC), resp)
     nc = 3 if tdi else 2
     g = make(model, "cpu", tdi)
-    data = g(
-        {k: v[:3] for k, v in params.items()},
-        parameters_response=None if resp is None else resp[:3],
-    ).sum(0)
+    data = g({k: v[:3] for k, v in params.items()}).sum(0)
     noise = noise_arrays(nc, full=full_invC, scale=scale)
     return (
         params,
-        resp,
         data,
         ({"invC": noise} if full_invC else {"psds": noise}),
     )
@@ -62,10 +59,11 @@ def statistic_inputs(model, tdi, full_invC, scale=1e-40):
 @pytest.mark.parametrize("tdi", [None, 2])
 @pytest.mark.parametrize("tukey", [False, True])
 def test_gpu_waveform_matches_cpu(model, tdi, tukey):
-    params = MODELS[model][1](N_SRC)
-    resp = responses(N_SRC) if tdi else None
-    h_cpu = make(model, "cpu", tdi, tukey)(params, parameters_response=resp)
-    h_gpu = make(model, "gpu", tdi, tukey)(params, parameters_response=resp)
+    params = with_response(
+        MODELS[model][1](N_SRC), responses(N_SRC) if tdi else None
+    )
+    h_cpu = make(model, "cpu", tdi, tukey)(params)
+    h_gpu = make(model, "gpu", tdi, tukey)(params)
     assert isinstance(h_gpu, np.ndarray)  # numpy in -> numpy out
     # PN phases are ~1e7-1e8 rad; FMA contraction and pow/log ulps on the
     # device move them by ~1e-8 rad, the same order as v1 vs v2 on the CPU.
@@ -78,10 +76,9 @@ def test_gpu_waveform_matches_cpu(model, tdi, tukey):
 @pytest.mark.parametrize("tdi", [None, 2])
 @pytest.mark.parametrize("full_invC", [False, True])
 def test_gpu_statistic_matches_cpu(model, tdi, full_invC):
-    params, resp, data, noise = statistic_inputs(model, tdi, full_invC)
+    params, data, noise = statistic_inputs(model, tdi, full_invC)
     kw = dict(
         channels=data,
-        parameters_response=resp,
         compute_statistic=True,
         **noise,
     )
@@ -97,12 +94,11 @@ def test_gpu_statistic_matches_cpu(model, tdi, full_invC):
 @pytest.mark.parametrize("model", list(MODELS))
 @pytest.mark.parametrize("tdi", [None, 2])
 def test_single_precision_waveform(backend, model, tdi):
-    params = MODELS[model][1](N_SRC)
-    resp = responses(N_SRC) if tdi else None
-    h64 = make(model, "cpu", tdi)(params, parameters_response=resp)
-    h32 = make(model, backend, tdi, precision="single")(
-        params, parameters_response=resp
+    params = with_response(
+        MODELS[model][1](N_SRC), responses(N_SRC) if tdi else None
     )
+    h64 = make(model, "cpu", tdi)(params)
+    h32 = make(model, backend, tdi, precision="single")(params)
     assert h32.dtype == np.complex64
     assert rel_err(h32, h64) < 5e-5
 
@@ -117,12 +113,11 @@ def test_single_precision_waveform(backend, model, tdi):
 def test_single_precision_statistic(backend, tdi, full_invC, psd_scale):
     """Single precision must survive realistic (tiny) PSD magnitudes, where the
     raw weights 4 dF / PSD would overflow float32."""
-    params, resp, data, noise = statistic_inputs(
+    params, data, noise = statistic_inputs(
         "TaylorT3Spin", tdi, full_invC, scale=psd_scale
     )
     kw = dict(
         channels=data,
-        parameters_response=resp,
         compute_statistic=True,
         **noise,
     )
@@ -148,15 +143,14 @@ def test_mixed_precision_override():
 
 
 def test_inner_product_matches_statistic():
-    params, resp, data, noise = statistic_inputs("TaylorT2Ecc", 2, False)
+    params, data, noise = statistic_inputs("TaylorT2Ecc", 2, False)
     g = make("TaylorT2Ecc", "cpu", 2)
     s = g(
         params,
         channels=data,
-        parameters_response=resp,
         compute_statistic=True,
         **noise,
     )
-    h = g(params, parameters_response=resp)
+    h = g(params)
     ip = g.inner_product(h, channels=data, **noise)
     assert rel_err(ip, s) < 1e-12

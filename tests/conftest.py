@@ -99,6 +99,20 @@ def responses(n, seed=3):
     )
 
 
+def response_dict(resp):
+    """``(..., 4)`` response array -> dict entries ({} for None)."""
+    if resp is None:
+        return {}
+    resp = np.asarray(resp)
+    keys = ("cosi", "pol", "ecliptic_long", "ecliptic_lat")
+    return {k: resp[..., i] for i, k in enumerate(keys)}
+
+
+def with_response(params, resp):
+    """Model parameters merged with the response parameters (which win)."""
+    return {**params, **response_dict(resp)}
+
+
 def rel_err(a, b):
     a = np.asarray(a)
     b = np.asarray(b)

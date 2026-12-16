@@ -19,6 +19,7 @@ from ._base import (
     NOISE_DIAGONAL,
     NOISE_FULL,
     PRECISION_CODE,
+    RESPONSE_PARAMETERS,
     WINDOW_BOXCAR,
     WINDOW_TUKEY,
     TimeFrequencyBase,
@@ -98,6 +99,11 @@ class MultipleHarmonicTimeFrequencyWaveform(TimeFrequencyBase):
         )
 
     @property
+    def response_parameters(self) -> tuple[str, ...]:
+        """Response parameters read from the parameter dict"""
+        return RESPONSE_PARAMETERS[1:] if self.tdi_type is not None else ()
+
+    @property
     def max_fused_modes(self) -> int:
         """Mode count above which cross-term statistics fall back to waveform + inner product."""
         return int(self.backend.core.max_fused_modes)
@@ -166,7 +172,7 @@ class MultipleHarmonicTimeFrequencyWaveform(TimeFrequencyBase):
         y_lms: Any,
         channels: Any = None,
         psds: Any = None,
-        parameters_response: Any = None,
+        parameters: dict | None = None,
         out: Any = None,
         compute_statistic: bool = False,
         mixed_precision: bool | None = None,
@@ -190,9 +196,12 @@ class MultipleHarmonicTimeFrequencyWaveform(TimeFrequencyBase):
             optional for a single source).
         y_lms : array_like, shape (n_sources, n_modes, 2)
             ``(Y_lm, Y_l-m)`` per mode.
-        parameters_response : array_like, shape (n_sources, 4), optional
-            ``[cosi, pol, ecliptic_long, ecliptic_lat]`` (required for TDI;
-            ``cosi`` is unused here since ``y_lms`` carry the inclination).
+        parameters : dict, optional
+            Source parameters keyed by name, as for the analytic generator.
+            For TDI it must hold the response parameters ``pol``,
+            ``ecliptic_long`` and ``ecliptic_lat`` (scalars or arrays of length
+            ``n_sources``); ``cosi`` is not needed since ``y_lms`` carry the
+            inclination. Extra keys are ignored. Not needed for TT output.
         compute_statistic : bool
             Return ``(n_sources, nT, 2)`` per-segment ``<d|h>`` and ``<h|h>`` of
             the full multi-mode signal, cross-mode terms included.
@@ -240,22 +249,9 @@ class MultipleHarmonicTimeFrequencyWaveform(TimeFrequencyBase):
         nT, nF = self.config["nT"], self.config["nF"]
         seg_start = xp.zeros(n, np.int32)
         seg_end = xp.full(n, nT - 1, np.int32)
-        if parameters_response is None:
-            if self.tdi_type is not None:
-                raise ValueError(
-                    "parameters_response must be supplied for TDI generation."
-                )
-            response = xp.zeros((n, 4), np.float64)
-        else:
-            response = to_backend(
-                parameters_response, self.backend, np.float64
-            )
-            if response.ndim == 1:
-                response = response[None]
-            if response.shape != (n, 4):
-                raise ValueError(
-                    f"parameters_response must have shape {(n, 4)}"
-                )
+        _, response, _ = self._gather_parameters(
+            parameters, (), self.response_parameters, n_sources=n
+        )
         orbits, ltts = self._detector(precision)
         window = WINDOW_TUKEY if self.use_tukey else WINDOW_BOXCAR
         cdt = COMPLEX_DTYPE[precision]

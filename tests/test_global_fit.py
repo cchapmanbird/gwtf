@@ -8,7 +8,9 @@ from conftest import (
     rel_err,
     requires_gpu,
     requires_legacy,
+    response_dict,
     responses,
+    with_response,
     t2_params,
 )
 from test_multimode import synthetic_modes
@@ -45,13 +47,10 @@ def make(backend="cpu", tdi=2, full_invC=False, precision="double", **kw):
 
 def gf_inputs(tdi=2, full_invC=False):
     """Proposals around NW injections; walker w's residual and noise differ."""
-    params = t2_params(N_SRC)
     resp = responses(N_SRC) if tdi else None
+    params = with_response(t2_params(N_SRC), resp)
     nc = 3 if tdi else 2
-    h = make(tdi=tdi)(
-        {k: v[:NW] for k, v in params.items()},
-        parameters_response=None if resp is None else resp[:NW],
-    )
+    h = make(tdi=tdi)({k: v[:NW] for k, v in params.items()})
     signal = h.sum(0)
     # Each walker has subtracted a different fraction of its own source.
     data = np.stack([signal - (0.2 + 0.3 * w) * h[w] for w in range(NW)])
@@ -75,7 +74,6 @@ def per_walker_reference(params, resp, data, noise, full_invC, tdi):
         src = np.flatnonzero(IDX == w)
         out[src] = g(
             {k: v[src] for k, v in params.items()},
-            parameters_response=None if resp is None else resp[src],
             channels=data[w] if data_batched else data,
             compute_statistic=True,
             **noise_kw(full_invC, noise[w] if noise_batched else noise),
@@ -100,7 +98,6 @@ def test_matches_per_walker_shared_path(
     g = make(backend, tdi, full_invC, precision)
     s = g(
         params,
-        parameters_response=resp,
         channels=data,
         compute_statistic=True,
         data_indices=IDX,
@@ -116,7 +113,6 @@ def test_walker_map_matters():
     params, resp, data, noise = gf_inputs()
     g = make()
     kw = dict(
-        parameters_response=resp,
         channels=data,
         psds=noise,
         compute_statistic=True,
@@ -129,7 +125,7 @@ def test_walker_map_matters():
 def test_stored_arrays_and_reassignment():
     params, resp, data, noise = gf_inputs()
     g = make(channels=data, psds=noise, gf_mode=True)
-    kw = dict(parameters_response=resp, compute_statistic=True, data_indices=IDX)
+    kw = dict(compute_statistic=True, data_indices=IDX)
     s = g(params, **kw)
     assert rel_err(s, g(params, channels=data, psds=noise, **kw)) < 1e-14
     # Stored noise with call-time data (the usual global-fit loop) reuses the
@@ -168,18 +164,18 @@ def test_waveform_and_gf_mode_flag():
     params, resp, data, noise = gf_inputs()
     g = make(gf_mode=True, channels=data, psds=noise)
     # Waveforms do not use the data, so gf_mode does not affect them.
-    h = g(params, parameters_response=resp)
+    h = g(params)
     assert h.shape == (N_SRC, CONFIG["nT"], CONFIG["nF"], 3)
     with pytest.raises(ValueError, match="gf_mode=True"):
-        g(params, parameters_response=resp, compute_statistic=True)
+        g(params, compute_statistic=True)
     with pytest.raises(ValueError, match="only applies to statistic"):
-        g(params, parameters_response=resp, data_indices=IDX)
+        g(params, data_indices=IDX)
 
 
 def test_invalid_inputs():
     params, resp, data, noise = gf_inputs()
     g = make()
-    kw = dict(parameters_response=resp, compute_statistic=True)
+    kw = dict(compute_statistic=True)
     with pytest.raises(ValueError, match="pass data_indices"):
         g(params, channels=data, psds=noise, **kw)
     with pytest.raises(ValueError, match="neither channels nor the noise"):
@@ -199,7 +195,7 @@ def test_out_of_range_device_index_gives_nan():
     range-checked in Python); exercised here through the CPU core directly."""
     params, resp, data, noise = gf_inputs()
     g = make()
-    h = g(params, parameters_response=resp)
+    h = g(params)
     w = (4 * CONFIG["dF"]) / noise
     out = np.empty((N_SRC, CONFIG["nT"], 2), complex)
     bad = IDX.astype(np.int32)
@@ -221,7 +217,6 @@ def test_gpu_device_indices():
 
     params, resp, data, noise = gf_inputs()
     kw = dict(
-        parameters_response=resp,
         channels=cp.asarray(data),
         psds=cp.asarray(noise),
         compute_statistic=True,
@@ -230,7 +225,6 @@ def test_gpu_device_indices():
     s = g(params, data_indices=cp.asarray(IDX), **kw)
     ref = make()(
         params,
-        parameters_response=resp,
         channels=data,
         psds=noise,
         compute_statistic=True,
@@ -250,8 +244,8 @@ def test_inner_product(backend, precision):
     params, resp, data, noise = gf_inputs()
     g = make(backend, precision=precision)
     kw = dict(channels=data, psds=noise, data_indices=IDX)
-    s = g(params, parameters_response=resp, compute_statistic=True, **kw)
-    h = g(params, parameters_response=resp)
+    s = g(params, compute_statistic=True, **kw)
+    h = g(params)
     ip = g.inner_product(h, **kw)
     assert rel_err(ip, s) < TOL[precision]
 
@@ -269,14 +263,14 @@ def test_multimode(backend, precision, variant):
     h = np.asarray(
         MultipleHarmonicTimeFrequencyWaveform(
             dict(CONFIG), tdi_type=2, precision="double"
-        )(tracks[:NW], ylms[:NW], parameters_response=resp[:NW])
+        )(tracks[:NW], ylms[:NW], parameters=response_dict(resp[:NW]))
     )
     data = np.stack([h.sum(0) - 0.5 * h[w] for w in range(NW)])
     noise = np.stack(
         [noise_arrays(3, seed=20 + w, scale=1e-44) for w in range(NW)]
     )
     kw = dict(
-        parameters_response=resp,
+        parameters=response_dict(resp),
         compute_statistic=True,
         cross_terms=variant != "self_terms",
     )
@@ -292,7 +286,7 @@ def test_multimode(backend, precision, variant):
             ylms[src],
             channels=data[w],
             psds=noise[w],
-            **dict(kw, parameters_response=resp[src]),
+            **dict(kw, parameters=response_dict(resp[src])),
         )
     assert rel_err(s, ref) < tol(backend, precision)
 
@@ -306,7 +300,6 @@ def test_legacy_parity(full_invC):
 
     params, resp, data, noise = gf_inputs(2, full_invC)
     kw = dict(
-        parameters_response=resp,
         channels=data,
         compute_statistic=True,
         data_indices=IDX,
@@ -318,7 +311,7 @@ def test_legacy_parity(full_invC):
         tdi_type=2,
         gf_mode=True,
         full_invC=full_invC,
-    )(params, **kw)
+    )(params, parameters_response=resp, **kw)
     s2 = make(full_invC=full_invC, gf_mode=True)(params, **kw)
     # As in test_legacy_parity: v1's unreduced phases limit agreement.
     assert rel_err(s2, s1) < 1e-7

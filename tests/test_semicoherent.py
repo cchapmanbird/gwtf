@@ -9,6 +9,7 @@ from conftest import (
     requires_gpu,
     requires_legacy,
     responses,
+    with_response,
     t2_params,
 )
 from test_multimode import analytic_as_tracks
@@ -60,8 +61,10 @@ def inputs(n=N_SRC):
     params["M"][n // 2 :] = 60.0
     params["f0"][n // 2 :] = np.linspace(0.04, 0.0499, n - n // 2)
     resp = responses(n, seed=6)
+    # One dict for the model and the response (its cosi replaces the model's).
+    params = with_response(params, resp)
     sub = {k: v[:3] for k, v in params.items()}
-    data = make()(sub, parameters_response=resp[:3]).sum(0)
+    data = make()(sub).sum(0)
     rng = np.random.default_rng(8)
     data = data + 1e-2 * np.abs(data).max() * (
         rng.normal(size=data.shape) + 1j * rng.normal(size=data.shape)
@@ -86,7 +89,7 @@ def setup():
 def test_matches_reference(setup, backend, precision, split, n_seg):
     params, resp, data, psd, s0, s1 = setup
     g = make(backend, precision, channels=data, psds=psd)
-    kw = dict(parameters_response=resp, compute_statistic=True)
+    kw = dict(compute_statistic=True)
     stat = g(params, **kw)
     ups = g(params, N_seg=n_seg, segment_split=split, **kw)
     assert ups.dtype == np.float64 and ups.shape == (N_SRC,)
@@ -101,7 +104,7 @@ def test_matches_reference(setup, backend, precision, split, n_seg):
 def test_limits(setup):
     params, resp, data, psd, s0, s1 = setup
     g = make(channels=data, psds=psd)
-    kw = dict(parameters_response=resp, compute_statistic=True)
+    kw = dict(compute_statistic=True)
     stat = g(params, **kw)
     # N_seg = 1: the coherent |<d|h>|^2 / <h|h>.
     dh, hh = stat[..., 0].sum(1), stat[..., 1].real.sum(1)
@@ -126,7 +129,7 @@ def test_spread_vs_truncate_remainder(setup):
     """Truncation drops the L % N_seg final tranches of each source."""
     params, resp, data, psd, s0, s1 = setup
     g = make(channels=data, psds=psd)
-    kw = dict(parameters_response=resp, compute_statistic=True)
+    kw = dict(compute_statistic=True)
     stat = g(params, **kw)
     L = s1 - s0 + 1
     n_seg = 7
@@ -161,15 +164,14 @@ def test_out_of_band_and_nan():
 def test_preallocated_output_and_errors(setup):
     params, resp, data, psd, _, _ = setup
     g = make(channels=data, psds=psd)
-    kw = dict(parameters_response=resp, compute_statistic=True)
+    kw = dict(compute_statistic=True)
     buf = np.empty(N_SRC)
     ups = g(params, N_seg=4, search_statistic=buf, **kw)
     assert np.array_equal(ups, buf)
-    single = g({k: v[0] for k, v in params.items()}, N_seg=4,
-               **dict(kw, parameters_response=resp[0]))
+    single = g({k: v[0] for k, v in params.items()}, N_seg=4, **kw)
     assert np.ndim(single) == 0 and single == pytest.approx(ups[0], rel=1e-12)
     with pytest.raises(ValueError, match="compute_statistic"):
-        g(params, parameters_response=resp, N_seg=4)
+        g(params, N_seg=4)
     with pytest.raises(ValueError, match="positive integer"):
         g(params, N_seg=0, **kw)
     with pytest.raises(ValueError, match="segment_split"):
@@ -181,7 +183,7 @@ def test_preallocated_output_and_errors(setup):
 @pytest.mark.parametrize("precision", ["double", "single"])
 def test_gpu_matches_cpu(setup, precision):
     params, resp, data, psd, _, _ = setup
-    kw = dict(parameters_response=resp, compute_statistic=True, N_seg=9)
+    kw = dict(compute_statistic=True, N_seg=9)
     cpu = make("cpu", precision, channels=data, psds=psd)(params, **kw)
     gpu = make("gpu", precision, channels=data, psds=psd)(params, **kw)
     # Statistics differ at the device-ulp level (see test_backends).
@@ -194,7 +196,7 @@ def test_global_fit(setup):
     idx = np.arange(N_SRC) % nw
     datas = np.stack([(1 - 0.2 * w) * data for w in range(nw)])
     g = make()
-    kw = dict(parameters_response=resp, compute_statistic=True)
+    kw = dict(compute_statistic=True)
     ups = g(params, channels=datas, psds=psd, data_indices=idx, N_seg=5, **kw)
     stat = g(params, channels=datas, psds=psd, data_indices=idx, **kw)
     assert rel_err(ups, reference(stat, s0, s1, 5)) < 1e-12
@@ -213,11 +215,12 @@ def test_multimode(setup, backend):
         dict(CONFIG), backend=backend, tdi_type=2, channels=data, psds=psd,
         precision="double",
     )
-    kw = dict(parameters_response=resp, compute_statistic=True)
-    stat = gm(tracks, ylms, **kw)
+    kw = dict(compute_statistic=True)
+    kw_m = dict(kw, parameters=params)  # extra (model) keys are ignored
+    stat = gm(tracks, ylms, **kw_m)
     # With the analytic in-band ranges, multi-mode reproduces the analytic Upsilon.
     ups_a = ga(params, N_seg=6, **kw)
-    ups_m = gm(tracks, ylms, N_seg=6, segment_ranges=(s0, s1), **kw)
+    ups_m = gm(tracks, ylms, N_seg=6, segment_ranges=(s0, s1), **kw_m)
     assert rel_err(ups_m, ups_a) < (1e-12 if backend == "cpu" else 1e-7)
     # Default ranges come from the tracks: every tranche with a usable,
     # in-band mode entry.
@@ -229,7 +232,7 @@ def test_multimode(setup, backend):
     for s in range(N_SRC):
         on = np.flatnonzero(band[s])
         assert (m0[s], m1[s]) == ((on[0], on[-1]) if on.size else (0, -1))
-    ups = gm(tracks, ylms, N_seg=6, **kw)
+    ups = gm(tracks, ylms, N_seg=6, **kw_m)
     assert rel_err(ups, reference(stat, m0, m1, 6)) < 1e-12
 
 
@@ -246,13 +249,14 @@ def test_legacy_parity(setup, n_seg):
     ok = np.flatnonzero((s1 - s0 + 1) >= n_seg)
     assert ok.size >= N_SRC // 2
     kw = dict(
-        parameters_response=resp[ok],
         channels=data,
         psds=psd,
         compute_statistic=True,
         N_seg=n_seg,
     )
     p = {k: v[ok] for k, v in params.items()}
-    v1 = V1(lm.TaylorT2Ecc, dict(CONFIG), tdi_type=2)(p, **kw)
+    v1 = V1(lm.TaylorT2Ecc, dict(CONFIG), tdi_type=2)(
+        p, parameters_response=resp[ok], **kw
+    )
     v2 = make()(p, segment_split="truncate", **kw)
     assert rel_err(v2, v1) < 1e-7

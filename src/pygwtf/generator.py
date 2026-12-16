@@ -14,12 +14,13 @@ from ._base import (
     NOISE_DIAGONAL,
     NOISE_FULL,
     PRECISION_CODE,
+    RESPONSE_PARAMETERS,
     WINDOW_BOXCAR,
     WINDOW_TUKEY,
     TimeFrequencyBase,
     parse_n_seg,
 )
-from ._interop import ArrayFormat, to_backend
+from ._interop import ArrayFormat
 from .backend import Backend
 from .models.base import AnalyticModel
 
@@ -124,32 +125,23 @@ class AnalyticTimeFrequencyWaveform(TimeFrequencyBase):
         self.block_vectorised_gpu = False
 
     # ------------------------------------------------------------------ inputs
-    def _raw_parameters(self, parameters) -> tuple[Any, bool]:
-        """User parameters -> (n_sources, n_params) float64 backend array."""
-        names = self.model.parameters
-        if isinstance(parameters, dict):
-            missing = [n for n in names if n not in parameters]
-            if missing:
-                raise KeyError(
-                    f"Missing parameters for {type(self.model).__name__}: {missing}"
-                )
-            first = parameters[names[0]]
-            single = np.ndim(first) == 0
-            cols = [
-                to_backend(parameters[n], self.backend, np.float64).reshape(-1)
-                for n in names
-            ]
-            raw = self.backend.xp.stack(cols, axis=1)
-        else:
-            raw = to_backend(parameters, self.backend, np.float64)
-            single = raw.ndim == 1
-            if single:
-                raw = raw[None]
-        if raw.ndim != 2 or raw.shape[1] != len(names):
-            raise ValueError(
-                f"parameters must have shape (n_sources, {len(names)}) in order {names}"
-            )
-        return self.backend.xp.ascontiguousarray(raw), single
+    @property
+    def response_parameters(self) -> tuple[str, ...]:
+        """Response parameters read from the parameter dict: all of
+        ``RESPONSE_PARAMETERS`` for TDI, only ``cosi`` (which sets the
+        spherical harmonics) for TT output."""
+        return RESPONSE_PARAMETERS if self.tdi_type is not None else ("cosi",)
+
+    def _raw_parameters(self, parameters, with_response: bool = False):
+        """Parameter dict -> (n_sources, n_params) float64 backend array"""
+        raw, response, single = self._gather_parameters(
+            parameters,
+            self.model.parameters,
+            self.response_parameters if with_response else (),
+        )
+        if with_response:
+            return raw, response, single
+        return raw, single
 
     def _prepare(self, raw, grid):
         """Run the model's unit conversion, derived parameters and time bounds."""
@@ -174,33 +166,11 @@ class AnalyticTimeFrequencyWaveform(TimeFrequencyBase):
         )
         return params, seg_start, seg_end
 
-    def _response_parameters(self, parameters_response, raw, n_sources):
-        if parameters_response is None:
-            if self.tdi_type is not None:
-                raise ValueError(
-                    "parameters_response must be supplied for TDI generation."
-                )
-            # TT: only the inclination is used; take it from the model's 'cosi'.
-            resp = self.backend.xp.zeros((n_sources, 4), np.float64)
-            if "cosi" in self.model.parameters:
-                resp[:, 0] = raw[:, self.model.parameters.index("cosi")]
-            return resp
-        resp = to_backend(parameters_response, self.backend, np.float64)
-        if resp.ndim == 1:
-            resp = resp[None]
-        if resp.shape != (n_sources, 4):
-            raise ValueError(
-                f"parameters_response must have shape {(n_sources, 4)}"
-            )
-        return resp
-
-    # ------------------------------------------------------------------ call
     def __call__(
         self,
-        parameters: dict | Any,
+        parameters: dict,
         channels: Any = None,
         psds: Any = None,
-        parameters_response: Any = None,
         out: Any = None,
         compute_statistic: bool = False,
         search_statistic: Any = None,
@@ -218,17 +188,17 @@ class AnalyticTimeFrequencyWaveform(TimeFrequencyBase):
 
         Parameters
         ----------
-        parameters : dict or array_like, shape (n_sources, n_params)
-            Source parameters as a dict keyed by ``model.parameters`` or an
-            array in that order. Scalars / 1-D give a single source (leading
-            axis dropped from the output).
+        parameters : dict
+            Source parameters keyed by name:
+            ``model.parameters`` plus, for TDI, the response parameters
+            ``pol``, ``ecliptic_long`` and ``ecliptic_lat`` (``cosi``, which
+            sets the modes' spherical harmonics, is shared with the model).
+            Values are scalars or 1-D arrays of length ``n_sources``; scalars
+            are broadcast, and all-scalar input gives a single source (leading
+            axis dropped from the output). Extra keys are ignored.
         channels, psds, invC :
             Data and noise for ``compute_statistic`` (defaults: stored arrays),
             each shared or with a leading per-walker axis.
-        parameters_response : array_like, shape (n_sources, 4), optional
-            ``[cosi, pol, ecliptic_long, ecliptic_lat]``; required for TDI. The
-            response ``cosi`` sets the mode's spherical harmonics. For TT output
-            without it, the model's ``cosi`` parameter is used.
         out : backend array, optional
             Pre-allocated output (waveform: ``(n_sources, nT, nF, n_channels)``,
             statistic: ``(n_sources, nT, 2)``), complex64/complex128 according
@@ -290,18 +260,17 @@ class AnalyticTimeFrequencyWaveform(TimeFrequencyBase):
             )
 
         precision = self._resolve_precision(mixed_precision)
-        fmt = ArrayFormat.from_inputs(
-            parameters, channels, psds, invC, parameters_response
-        )
+        fmt = ArrayFormat.from_inputs(parameters, channels, psds, invC)
         xp = self.backend.xp
         core = self.backend.core
         stream = self.backend.stream_ptr()
         grid = self._grid(use_midpoint)
 
-        raw, single = self._raw_parameters(parameters)
+        raw, response, single = self._raw_parameters(
+            parameters, with_response=True
+        )
         n = raw.shape[0]
         params, seg_start, seg_end = self._prepare(raw, grid)
-        response = self._response_parameters(parameters_response, raw, n)
         orbits, ltts = self._detector(precision)
         window = WINDOW_TUKEY if self.use_tukey else WINDOW_BOXCAR
         cdt = COMPLEX_DTYPE[precision]
@@ -383,8 +352,7 @@ class AnalyticTimeFrequencyWaveform(TimeFrequencyBase):
             )
         return fmt.wrap(out[0] if single else out, self.backend)
 
-    # ------------------------------------------------------------------ extras
-    def tracks(self, parameters: dict | Any, use_midpoint: bool = True):
+    def tracks(self, parameters: dict, use_midpoint: bool = True):
         """
         Mode tracks of the analytic model on the segment grid.
 
@@ -406,7 +374,7 @@ class AnalyticTimeFrequencyWaveform(TimeFrequencyBase):
         return fmt.wrap(out[0] if single else out, self.backend)
 
     def segment_indices(
-        self, parameters: dict | Any, use_midpoint: bool = True
+        self, parameters: dict, use_midpoint: bool = True
     ):
         """First and last in-band segment index per source (as used by the kernels)."""
         fmt = ArrayFormat.from_inputs(parameters)

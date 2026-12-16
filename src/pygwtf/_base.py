@@ -7,7 +7,8 @@ inner-product helper.
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, Sequence
 
 import numpy as np
 
@@ -18,6 +19,10 @@ from .response.orbits import get_analytic_ltts, get_analytic_orbits
 # Integer codes understood by the compiled core (see api.hpp).
 PRECISION_CODE = {"single": 0, "double": 1}
 RESPONSE_TT, RESPONSE_TDI2 = 0, 1
+
+#: Detector-response parameter names, in the order the compiled core expects.
+#: They are read from the same parameter dictionary as the model parameters.
+RESPONSE_PARAMETERS = ("cosi", "pol", "ecliptic_long", "ecliptic_lat")
 WINDOW_BOXCAR, WINDOW_TUKEY = 0, 1
 NOISE_DIAGONAL, NOISE_FULL = 0, 1
 
@@ -248,6 +253,75 @@ class TimeFrequencyBase:
         )
 
     # ------------------------------------------------------------------ helpers
+    def _gather_parameters(
+        self,
+        parameters,
+        names: Sequence[str],
+        response_names: Sequence[str] = (),
+        n_sources: int | None = None,
+    ):
+        """
+        Pull ``names`` and ``response_names`` out of the parameter dictionary.
+
+        Each value is a scalar or a 1-D array over sources; scalars are
+        broadcast. Keys that are not needed are ignored, so one dictionary can
+        hold model, response and any other parameters. Response parameters
+        not in ``response_names`` are filled with zero (unused by the call).
+
+        Returns ``(columns, response, single)``: a C-contiguous float64
+        ``(n_sources, len(names))`` array, the ``(n_sources, 4)`` response
+        array (order :data:`RESPONSE_PARAMETERS`) and whether every value was
+        a scalar (single source).
+        """
+        xp = self.backend.xp
+        names = list(names)
+        resp = [k for k in response_names if k not in names]
+        wanted = names + resp
+        if parameters is None:
+            parameters = {}
+        if not isinstance(parameters, Mapping):
+            raise TypeError(
+                f"parameters must be a dict keyed by parameter name, got {type(parameters).__name__}."
+            )
+        missing = [k for k in wanted if k not in parameters]
+        if missing:
+            raise KeyError(f"Missing parameters: {missing}")
+
+        cols = {}
+        sizes = set()
+        for k in wanted:
+            v = parameters[k]
+            ndim = np.ndim(v)  # before conversion, which promotes 0-d to 1-d
+            if ndim > 1:
+                raise ValueError(
+                    f"Parameter {k!r} must be a scalar or 1-D array over sources, "
+                    f"got shape {tuple(np.shape(v))}."
+                )
+            c = to_backend(v, self.backend, np.float64).reshape(-1)
+            if ndim:
+                sizes.add(int(c.shape[0]))
+            cols[k] = c
+        single = not sizes
+        if n_sources is None:
+            if len(sizes) > 1:
+                raise ValueError(
+                    f"Parameter arrays have inconsistent lengths {sorted(sizes)}."
+                )
+            n_sources = sizes.pop() if sizes else 1
+        elif sizes - {n_sources}:
+            raise ValueError(
+                f"Parameter arrays must have length {n_sources} (one per source), "
+                f"got lengths {sorted(sizes)}."
+            )
+
+        columns = xp.empty((n_sources, len(names)), np.float64)
+        for i, k in enumerate(names):
+            columns[:, i] = cols[k]
+        response = xp.zeros((n_sources, len(RESPONSE_PARAMETERS)), np.float64)
+        for k in response_names:
+            response[:, RESPONSE_PARAMETERS.index(k)] = cols[k]
+        return columns, response, single
+
     def _grid(self, use_midpoint: bool):
         g = self.backend.core.Grid()
         c = self.config

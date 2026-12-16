@@ -143,12 +143,15 @@ independently (e.g. per-walker residuals with one common PSD), and
     gen = AnalyticTimeFrequencyWaveform(Model, config, tdi_type=2,
                                         psds=psds_per_walker, gf_mode=True)
     for step in sampler:
-        stat = gen(params, parameters_response=resp, channels=residuals,
+        stat = gen(params, channels=residuals,
                    data_indices=idx, compute_statistic=True)
         ...
         gen.psds = new_psds   # after a noise update: refreshes the weights
 
-Passing ``data_indices`` is what selects per-walker data.
+``params`` is one dict holding the model parameters and, for TDI, the
+response parameters ``pol``, ``ecliptic_long`` and ``ecliptic_lat`` (``cosi``
+is shared); keys a generator does not need are ignored. Passing
+``data_indices`` is what selects per-walker data.
 
 Memory traffic per call is kept to what changes:
 

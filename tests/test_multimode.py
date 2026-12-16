@@ -8,7 +8,9 @@ from conftest import (
     noise_arrays,
     rel_err,
     requires_gpu,
+    response_dict,
     responses,
+    with_response,
     t3_params,
 )
 
@@ -51,43 +53,31 @@ def test_numerical_reproduces_analytic(backend, tdi, tukey, precision):
     ga = AnalyticTimeFrequencyWaveform(TaylorT3Spin, dict(cfg), **kw)
     gm = MultipleHarmonicTimeFrequencyWaveform(dict(cfg), **kw)
     params = t3_params(N_SRC)
-    resp = responses(N_SRC)
-    resp[:, 0] = params["cosi"]
     tracks = analytic_as_tracks(ga, params)
     ylms = ylm22(params["cosi"])[:, None, :]
-    r = resp if tdi else None
+    # One dict serves both generators: the analytic one reads the model and
+    # response parameters, the multi-mode one only the response (TDI).
+    if tdi:
+        resp = responses(N_SRC)
+        resp[:, 0] = params["cosi"]
+        params = with_response(params, resp)
     # In single precision the analytic path evaluates fdot in float32 (the
     # precision the Fresnel kernel uses it in), while tracks() hands the
     # numerical path a double fdot: they agree to ~1e-5 of the peak, the same
     # order as single vs double precision.
     tol = 1e-12 if precision == "double" else 3e-5
-    assert (
-        rel_err(
-            gm(tracks, ylms, parameters_response=r),
-            ga(params, parameters_response=r),
-        )
-        < tol
-    )
+    assert rel_err(gm(tracks, ylms, parameters=params), ga(params)) < tol
 
     nc = 3 if tdi else 2
-    data = ga(
-        {k: v[:2] for k, v in params.items()},
-        parameters_response=None if r is None else r[:2],
-    ).sum(0)
+    data = ga({k: v[:2] for k, v in params.items()}).sum(0)
     psd = noise_arrays(nc, scale=1e-44)
-    sa = ga(
-        params,
-        channels=data,
-        psds=psd,
-        parameters_response=r,
-        compute_statistic=True,
-    )
+    sa = ga(params, channels=data, psds=psd, compute_statistic=True)
     sm = gm(
         tracks,
         ylms,
         channels=data,
         psds=psd,
-        parameters_response=r,
+        parameters=params,
         compute_statistic=True,
     )
     assert rel_err(sm, sa) < tol
@@ -137,13 +127,13 @@ def test_cross_mode_terms(backend, tdi, full_invC, fdot_sign):
     nc = 3 if tdi else 2
     noise = noise_arrays(nc, full=full_invC, scale=1e-44)
     nkw = {"invC": noise} if full_invC else {"psds": noise}
-    h = g(tracks, ylms, parameters_response=resp)
+    h = g(tracks, ylms, parameters=response_dict(resp))
     data = h[0] + 0.3 * h[1]
     s = g(
         tracks,
         ylms,
         channels=data,
-        parameters_response=resp,
+        parameters=response_dict(resp),
         compute_statistic=True,
         **nkw,
     )
@@ -156,7 +146,7 @@ def test_cross_mode_terms(backend, tdi, full_invC, fdot_sign):
                 tracks[:, m : m + 1],
                 ylms[:, m : m + 1],
                 channels=data,
-                parameters_response=resp,
+                parameters=response_dict(resp),
                 compute_statistic=True,
                 **nkw,
             )
@@ -176,14 +166,14 @@ def test_many_modes_fallback(backend, precision):
     tracks, ylms = synthetic_modes(n_modes, n_src=2)
     resp = responses(2)
     psd = noise_arrays(3, scale=1e-44)
-    h = g(tracks, ylms, parameters_response=resp, mixed_precision=False)
+    h = g(tracks, ylms, parameters=response_dict(resp), mixed_precision=False)
     data = h.sum(0)
     s = g(
         tracks,
         ylms,
         channels=data,
         psds=psd,
-        parameters_response=resp,
+        parameters=response_dict(resp),
         compute_statistic=True,
     )
     s_ref = g.inner_product(h, channels=data, psds=psd, mixed_precision=False)
@@ -193,7 +183,7 @@ def test_many_modes_fallback(backend, precision):
     hk = g(
         tracks[:, :k],
         ylms[:, :k],
-        parameters_response=resp,
+        parameters=response_dict(resp),
         mixed_precision=False,
     )
     sk = g(
@@ -201,7 +191,7 @@ def test_many_modes_fallback(backend, precision):
         ylms[:, :k],
         channels=data,
         psds=psd,
-        parameters_response=resp,
+        parameters=response_dict(resp),
         compute_statistic=True,
     )
     sk_ref = g.inner_product(
@@ -263,10 +253,10 @@ def test_without_cross_terms(backend, tdi, full_invC, kernel, precision):
     data = g(
         tracks[:1, :2],
         ylms[:1, :2],
-        parameters_response=resp[:1] if tdi else None,
+        parameters=response_dict(resp[:1] if tdi else None),
     )[0]
     kw = dict(
-        channels=data, parameters_response=resp, compute_statistic=True, **nkw
+        channels=data, parameters=response_dict(resp), compute_statistic=True, **nkw
     )
     s = np.asarray(g(tracks, ylms, cross_terms=False, **kw))
     ref = sum(
@@ -293,11 +283,11 @@ def test_without_cross_terms_gpu_matches_cpu():
     tracks, ylms = synthetic_modes(5, n_src=4)
     resp = responses(4)
     psd = noise_arrays(3, scale=1e-44)
-    data = gc(tracks[:1], ylms[:1], parameters_response=resp[:1])[0]
+    data = gc(tracks[:1], ylms[:1], parameters=response_dict(resp[:1]))[0]
     args = dict(
         channels=data,
         psds=psd,
-        parameters_response=resp,
+        parameters=response_dict(resp),
         compute_statistic=True,
         cross_terms=False,
     )
@@ -346,13 +336,13 @@ def test_cross_terms_unsorted_clusters(backend, full_invC, tukey):
     resp = responses(n_src)
     noise = noise_arrays(3, full=full_invC, scale=1e-44)
     nkw = {"invC": noise} if full_invC else {"psds": noise}
-    h = g(tracks, ylms, parameters_response=resp)
+    h = g(tracks, ylms, parameters=response_dict(resp))
     data = h[0] + 0.3 * h[1]
     s = g(
         tracks,
         ylms,
         channels=data,
-        parameters_response=resp,
+        parameters=response_dict(resp),
         compute_statistic=True,
         **nkw,
     )

@@ -14,6 +14,7 @@ from conftest import (
     rel_err,
     requires_legacy,
     responses,
+    with_response,
     t2_params,
     t3_params,
 )
@@ -76,7 +77,8 @@ def call_args(model_name, tdi):
         resp[:, 0] = params[
             "cosi"
         ]  # v1 TT uses the model cosi, TDI the response one
-    return params, resp
+    # v2 takes one dict; v1 is given the response array separately.
+    return with_response(params, resp), resp
 
 
 @pytest.mark.parametrize("model_name", list(MODELS))
@@ -87,9 +89,7 @@ def test_waveform(model_name, tdi, tukey):
     h1 = legacy_generator(model_name, tdi, tukey, False)(
         params, parameters_response=resp
     )
-    h2 = v2_generator(model_name, tdi, tukey, False)(
-        params, parameters_response=resp
-    )
+    h2 = v2_generator(model_name, tdi, tukey, False)(params)
     assert h1.shape == h2.shape
     assert np.array_equal(h1 != 0, h2 != 0), "different time-frequency support"
     assert rel_err(h2, h1) < TOL
@@ -103,7 +103,7 @@ def test_waveform_start_of_segment(model_name, tdi):
         params, parameters_response=resp, use_midpoint=False
     )
     h2 = v2_generator(model_name, tdi, False, False)(
-        params, parameters_response=resp, use_midpoint=False
+        params, use_midpoint=False
     )
     assert np.array_equal(h1 != 0, h2 != 0)
     assert rel_err(h2, h1) < TOL
@@ -145,7 +145,6 @@ def test_statistic(model_name, tdi, tukey, full_invC):
     s2 = g2(
         params,
         channels=data,
-        parameters_response=resp,
         compute_statistic=True,
         **kw,
     )

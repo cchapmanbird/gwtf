@@ -106,9 +106,10 @@ def test_cupy_in_cupy_out_and_out_argument():
     h2 = g(p, out=out)
     assert h2 is out
     assert rel_err(cp.asnumpy(h2), cp.asnumpy(h)) == 0.0
-    # Array parameters (model order) work too.
-    arr = cp.stack([p[k] for k in g.model.parameters], axis=1)
-    assert rel_err(cp.asnumpy(g(arr)), cp.asnumpy(h)) == 0.0
+    # Host scalars broadcast alongside device arrays.
+    pb = dict(p, D=1e3)
+    hb = g(dict(p, D=cp.full(3, 1e3)))
+    assert rel_err(cp.asnumpy(g(pb)), cp.asnumpy(hb)) == 0.0
     # Statistic with CuPy data and PSDs.
     psd = cp.asarray(noise_arrays(2))
     s = g(p, channels=h.sum(0), psds=psd, compute_statistic=True)
@@ -149,24 +150,44 @@ def test_torch_roundtrip():
     assert isinstance(h, torch.Tensor)
 
 
+def test_unified_parameter_dict():
+    """Model and response parameters share one dict; extra keys are ignored
+    and scalars broadcast over sources."""
+    g = AnalyticTimeFrequencyWaveform(
+        TaylorT2Ecc, dict(CONFIG), tdi_type=2, precision="double"
+    )
+    p = t2_params(3)
+    sky = {"pol": 0.3, "ecliptic_long": 1.2, "ecliptic_lat": -0.4}
+    h = g({**p, **sky})
+    assert h.shape[0] == 3
+    full = {**p, **{k: np.full(3, v) for k, v in sky.items()}}
+    assert rel_err(g(dict(full, unused=np.arange(5), label="x")), h) == 0.0
+    single = g({k: v[1] for k, v in full.items()})
+    assert rel_err(single, h[1]) == 0.0
+    # TT output needs only the model parameters (cosi doubles as the response's).
+    gt = AnalyticTimeFrequencyWaveform(TaylorT2Ecc, dict(CONFIG))
+    assert rel_err(gt(dict(p, pol=1.0)), gt(p)) == 0.0
+
+
 def test_validation_errors():
     g = AnalyticTimeFrequencyWaveform(TaylorT2Ecc, dict(CONFIG), tdi_type=2)
-    with pytest.raises(
-        ValueError, match="parameters_response must be supplied"
-    ):
+    sky = {"pol": 0.0, "ecliptic_long": 0.0, "ecliptic_lat": 0.0}
+    # TDI needs the response parameters as well as the model's.
+    with pytest.raises(KeyError, match="pol"):
         g(t2_params())
-    with pytest.raises(
-        ValueError, match="parameters_response must have shape"
-    ):
-        g(t2_params(3), parameters_response=np.zeros((2, 4)))
+    with pytest.raises(ValueError, match="inconsistent lengths"):
+        g(dict(t2_params(3), pol=np.zeros(2), ecliptic_long=0.0, ecliptic_lat=0.0))
+    with pytest.raises(ValueError, match="1-D"):
+        g({**t2_params(), **sky, "pol": np.zeros((2, 2))})
+    with pytest.raises(TypeError, match="dict"):
+        g(np.zeros(7))
     with pytest.raises(KeyError, match="Missing parameters"):
         g({"M": 1.0})
     with pytest.raises(ValueError, match="Channels must be supplied"):
-        g(t2_params(), parameters_response=np.zeros(4), compute_statistic=True)
+        g(dict(t2_params(), **sky), compute_statistic=True)
     with pytest.raises(ValueError, match="expected"):
         g(
-            t2_params(),
-            parameters_response=np.zeros(4),
+            dict(t2_params(), **sky),
             compute_statistic=True,
             channels=np.zeros((3, 3, 3), complex),
             psds=np.ones((3, 3, 3)),
